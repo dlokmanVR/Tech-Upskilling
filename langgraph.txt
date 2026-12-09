@@ -1,1 +1,146 @@
-sss. This is a test
+==dynamic-breakpoints.ipynb==
+
+
+Breakpoints are set by the developer on a specific node during graph compilation.
+
+but this uses NodeInterrupt and not interrupt. Why?
+https://github.com/langchain-ai/langchain-academy/blob/main/module-3/dynamic-breakpoints.ipynb
+
+	Because the LangChain Academy notebook uses an older LangGraph API that has since been deprecated.
+
+	I confirmed that there is even an open GitHub issue specifically addressing this notebook:
+
+	Issue #177 — module-3/dynamic-breakpoints.ipynb → NodeInterrupt is deprecated, opened on September 3, 2026.
+	GitHub
+
+
+	The official LangGraph API reference also marks NodeInterrupt as deprecated.
+
+	https://reference.langchain.com/python/langgraph/errors/NodeInterrupt?utm_source=chatgpt.com
+
+
+state = graph.get_state(thread_config) print(state.next)
+('step_2',)
+
+Question: but i thought it was executing step_2. why is it state.next?
+
+Because state.next represents the nodes scheduled to execute next when the graph resumes, not necessarily the nodes that have never
+started executing.
+
+
+
+uv add langgraph
+
+from typing import TypedDict
+
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command, interrupt
+
+
+class State(TypedDict):
+    input: str
+
+
+def step_1(state: State):
+    print("Executing Step 1")
+    return {}
+
+
+def step_2(state: State):
+    print("Executing Step 2")
+
+    user_input = state["input"]
+
+    # Dynamic breakpoint
+    while len(user_input) > 10:
+
+        user_input = interrupt({    <==== Uses interrupt. but this uses NodeInterrupt: https://github.com/langchain-ai/langchain-academy/blob/main/module-3/dynamic-breakpoints.ipynb
+            "question": "Please enter a maximum of 10 characters.",
+            "current_input": user_input
+        })
+
+    # Update the graph state
+    return {"input": user_input}
+
+
+def step_3(state: State):
+    print("Executing Step 3")
+    print(f"Final input: {state['input']}")
+    return {}
+
+
+# Build graph
+builder = StateGraph(State)
+
+builder.add_node("step_1", step_1)
+builder.add_node("step_2", step_2)
+builder.add_node("step_3", step_3)
+
+builder.add_edge(START, "step_1")
+builder.add_edge("step_1", "step_2")
+builder.add_edge("step_2", "step_3")
+builder.add_edge("step_3", END)
+
+
+# Compile graph with checkpointer
+graph = builder.compile(
+    checkpointer=InMemorySaver()
+)
+
+
+config = {
+    "configurable": {
+        "thread_id": "thread-1"
+    }
+}
+
+
+# Initial graph execution
+result = graph.invoke(
+    {"input": "Hello, how are you?"},
+    config=config
+)
+
+
+# Handle dynamic breakpoints
+while result.get("__interrupt__"):
+
+    pending_interrupt = result["__interrupt__"][0]
+
+    payload = pending_interrupt.value
+
+    print(f"\nCurrent input: {payload['current_input']}")
+
+    # Ask user for input
+    user_response = input(payload["question"] + "\n")
+
+    # Resume graph execution
+    result = graph.invoke(
+        Command(resume=user_response),
+        config=config
+    )
+
+
+print("\nGraph execution completed.")
+print(result)
+
+
+=== time-travel.ipynb ===  ***for debugging***
+
+Now, let's show how LangGraph ***supports debugging*** by viewing, re-playing, and even forking from past states.
+
+Replaying
+We can re-run our agent from any of the prior steps.
+
+
+Feature                              | updates           | values
+-------------------------------------|-------------------|------------------
+Returns entire state                 | No                | Yes
+Returns node-specific updates        | Yes               | No
+Includes node name as dictionary key | Yes               | No
+Includes accumulated messages        | Not necessarily   | Yes
+Data transferred                     | Typically smaller | Typically larger
+Useful for monitoring individual nodes | Yes             | Less convenient
+
+
