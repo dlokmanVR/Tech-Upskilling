@@ -1,0 +1,104 @@
+Pathways are same for both FDE Validated & FDE Advanced
+
+FDE Validated Requirements
+1) 600 points across all pathways
+2) Every required activity in any one pathway
+
+Note: Can be accomplished via pathways: Orchestrate & Prove only (Don't need to do Ground pathway)
+
+FDE Advanced Requirements
+1) 1,000 points across all pathways
+2) Every required activity in all 3 pathways
+
+Note: Need to do Everything
+========================================================================
+
+1) Ground: Connect agentic systems to trusted enterprise data, systems, domain ontologies, and business context.
+
+**Required**
+Microcredential: AWS Data Lakehouse Demonstrated (Overlaps with Microcredential: AWS Data Streaming Demonstrated)
+Duration:  1h 50m +100 points
+Recommended Preparation on same page: 23+1+1 = 25 hrs
+  AWS Cloud Quest: Data Analytics: https://skillbuilder.aws/learn/ZZHVPSPF2S/aws-cloud-quest-data-analytics/YZYQPHY2VZ
+  AWS SimuLearn: Data Lakes: https://skillbuilder.aws/learn/6KZANCJ1Y8/aws-simulearn-data-lakes/12714B1V5G
+  AWS SimuLearn: Querying the Data Lake: https://skillbuilder.aws/learn/H2DUXEJ8VY/aws-simulearn-querying-the-data-lake/9XJ886J2QK
+
+
+Microcredential: AWS Databases for Agentic AI Demonstrated
+Duration: 2h 20m  +100 points
+Recommended Preparation on same page: 1+2.5+1 = 4.5 hrs
+  AWS SimuLearn: Create Trustworthy LLMs with Aurora Vector Database:  https://skillbuilder.aws/learn/DZTS3JNTUH/aws-simulearn-create-trustworthy-llms-with-aurora-vector-database/Y53KV5CBFR
+  AWS Generative AI Developer - Agentic AI Solutions and Tool Integrations: https://skillbuilder.aws/learn/EFHFQHUM7R/aws-generative-ai-developer--agentic-ai-solutions-and-tool-integrations/P7JC8RMXSU
+  AWS SimuLearn: Design a NoSQL Database: https://skillbuilder.aws/learn/4DKC3EDKFF/aws-simulearn-design-a-nosql-database/SYC48MU1FZ
+
+AWS SimuLearn: Ontology-Grounded Polyglot Persistence for Agentic Applications
+Duration:1h +50 points
+
+
+**Elective**
+Microcredential: AWS Data Streaming Demonstrated
+Duration: 2h 20m +50 points
+Recommended Preparation on same page:1+23+8= 32 hrs
+  AWS SimuLearn: Data Ingestion Methods: https://skillbuilder.aws/learn/WT478HCMQE/aws-simulearn-data-ingestion-methods/MMQ3HG3UM1
+  AWS Cloud Quest: Data Analytics: https://skillbuilder.aws/learn/ZZHVPSPF2S/aws-cloud-quest-data-analytics/YZYQPHY2VZ
+    23 hours - Same as above in Microcredential: AWS Data Lakehouse Demonstrated 
+  Building Streaming Data Analytics Solutions on AWS: https://skillbuilder.aws/learn/2554XR1ZEE/digital-classroom--building-streaming-data-analytics-solutions-on-aws/GVYYGEB1WZ
+
+2) Orchestrate
+Build dependable agents, tools, and workflows that manage context, identity, handoffs, and recovery.
+
+Microcredential: AWS Agentic AI Demonstrated
+Duration: 2h 10m +100 points
+Recommended Preparation on same page:10+23=33 hrs
+  AWS SimuLearn: Generative AI Practitioner: https://skillbuilder.aws/learning-plan/3HCD821CNZ/aws-simulearn-generative-ai-practitioner/BFKGA5VM8H 
+  AWS SimuLearn: Generative AI Architect: https://skillbuilder.aws/learning-plan/CVTBV11V1K/aws-simulearn-generative-ai-architect/U39NTGR28K
+
+Microcredential: AWS Securing Agent Identities Demonstrated
+Duration: 2h 15m +100 points
+Recommended Preparation on same page:25+24+1+1+10.5=61 hrs
+  AWS Cloud Quest: Security: https://skillbuilder.aws/learn/XHN86JM8PS
+  AWS Cloud Quest: Generative AI Architect: https://skillbuilder.aws/learn/PFYH348EK2/aws-cloud-quest-generative-ai-architect/B3Q26P97G8
+  AWS SimuLearn: Getting Started with AgentCore Runtime: https://skillbuilder.aws/learn/NDWAZRBXPR/aws-simulearn-getting-started-with-agentcore-runtime/FPZFF41DQ4
+  AWS SimuLearn: Identity and Access Management: https://skillbuilder.aws/learn/KUT6BB8X9E/aws-simulearn-identity-and-access-management/VED1FJCASD
+  Building Production-Ready AI Agents with Amazon Bedrock AgentCore: https://skillbuilder.aws/learn/4G7V8NQB5B/building-productionready-ai-agents-with-amazon-bedrock-agentcore/7DY16CFWTC
+
+Assessment: AWS Partner: Agentic AI Technical Learning Plan Assessment
+Duration: 2h +50 points
+Recommended Preparation on same page: 17hrs (Know most?)
+  Agentic AI Learning Plan - Technical (Partner): https://skillbuilder.aws/learning-plan/CR3Q1EVSHG/agentic-ai-learning-plan--technical-partner/ZM5K5KBKBN
+
+SimuLearn: AWS SimuLearn: Multi-Agent Prior Authorization System
+Duration: 1h +50 points
+
+AWS SimuLearn: Fine-Tuning an LLM on Amazon SageMaker
+Duration: 1h +50 points
+
+
+**Elective**
+SimuLearn: Securing Multi-Agent Workflows with On-Behalf-Of Token Exchange
+Duration: 1h +50 points
+
+
+3) Prove
+Establish the evaluations, observability, security, policy, and operating controls required for production.
+
+
+AWS SimuLearn: Measuring Agent Accuracy with AgentCore Evaluations
+Duration: 1h  +100 points
+
+AWS SimuLearn: Governing Agent Actions with Cedar Policies
+Duration: 1h +100 points
+
+AWS SimuLearn: Observability and Cost Attribution for Multi-Agent Systems
+Duration: 1h +100 points
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,48 @@
+AWS Context VS Multiple KBs + Strands/LangGraph
+
+Capability                              Multiple KBs + Strands/LangGraph   AWS Context
+--------------------------------------  ---------------------------------  ------------------------
+Query multiple data sources             Yes                                Yes
+Semantic search                         Yes                                Yes
+Agentic retrieval                       Yes                                Yes
+Multi-step reasoning                    Yes                                Yes
+Cross-document reasoning                Yes                                Yes
+Cross-source correlation                Agent-managed                      Context graph assisted
+Persistent business relationship graph  Custom implementation              Built in
+Entity resolution across sources        Custom implementation              Built in
+Graph traversal                         Custom implementation              Built in
+Centralized business definitions        Custom implementation              Built in
+Live structured database queries        Additional tools                   Supported integrations
+Human review of inferred relationships  Custom implementation              Built in
+Control over retrieval orchestration    Higher                             Managed abstraction
+Initial setup complexity                Lower for simple RAG               Higher
+Complex relationship development        Higher                             Potentially lower
+
+
+Scenario                                                         | My recommendation
+-----------------------------------------------------------------|----------------------
+Five Knowledge Bases containing independent document collections  | Multiple Managed KBs
+Multi-agent architecture with specialized domain agents          | Multiple Managed KBs
+HR, Finance and IT policy chatbots                               | Multiple Managed KBs
+Complex relationships between customers, employees and projects  | AWS Context
+Combining live database records with document knowledge           | Consider AWS Context
+Shared organizational knowledge graph serving many applications  | AWS Context
+
+
+6. My assessment for your tech stack
+Given your experience with Strands, LangGraph and multi-agent orchestration, I would not introduce AWS Context simply because an application has multiple data sources or Knowledge Bases.
+
+Your existing multi-agent architecture is already capable of orchestrating retrieval across multiple Knowledge Bases.
+
+AWS Context becomes compelling when you find yourself implementing capabilities similar to:
+- GraphRAG.
+- Entity extraction and resolution.
+- Persistent business relationship mapping.
+- Enterprise semantic layers.
+- Cross-system data discovery.
+- Knowledge graph maintenance.
+AWS Context's primary value proposition is not multi-source RAG. It is managed, persistent business context across multiple sources.
+
+If you do not need that additional capability, multiple Managed Knowledge Bases with Strands or LangGraph orchestration may be all you need.
+
+

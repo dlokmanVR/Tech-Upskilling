@@ -144,3 +144,102 @@ Data transferred                     | Typically smaller | Typically larger
 Useful for monitoring individual nodes | Yes             | Less convenient
 
 
+=========Module 4
+
+https://github.com/langchain-ai/langchain-academy/blob/main/module-4/parallelization.ipynb
+
+
+def sorting_reducer(left, right):
+    """ Combines and sorts the values in a list"""
+    if not isinstance(left, list):
+        left = [left]
+
+    if not isinstance(right, list):
+        right = [right]
+
+    return sorted(left + right, reverse=False)
+
+class State(TypedDict):
+    # sorting_reducer will sort the values in state
+    state: Annotated[list, sorting_reducer]
+
+# Add nodes
+builder = StateGraph(State)
+
+# Initialize each node with node_secret
+builder.add_node("a", ReturnNodeValue("I'm A"))
+builder.add_node("b", ReturnNodeValue("I'm B"))
+
+
+1. What are left and right?
+LangGraph automatically passes these two parameters to the reducer.
+Parameter	Description
+left	The current accumulated value of the state property.
+right	The incoming state update returned by a node.
+
+The sorting_reducer runs each time a state update is applied to the state property, not just at the end of the graph.
+
+# Template
+answer_template = """Answer the question {question} using this context: {context}"""
+answer_instructions = answer_template.format(question=question, context=context)
+
+
+===https://github.com/langchain-ai/langchain-academy/blob/main/module-4/sub-graph.ipynb===========
+
+Sub-graphs allow you to create and manage different states in different parts of your graph.
+This is particularly useful for multi-agent systems, with teams of agents that each have their own state.
+
+
+class FailureAnalysisState(TypedDict):
+    cleaned_logs: List[Log]  <==  input from parent
+    failures: List[Log]      <== set in node
+    fa_summary: str          <== set in node
+    processed_logs: List[str]<== set in node
+
+class QuestionSummarizationState(TypedDict):
+    cleaned_logs: List[Log]  <==  input from parent
+    qs_summary: str          <== set in node
+    report: str              <== set in node
+    processed_logs: List[str]<== set in node
+
+
+class FailureAnalysisOutputState(TypedDict):
+    fa_summary: str
+    processed_logs: List[str]
+
+class QuestionSummarizationOutputState(TypedDict):
+    report: str
+    processed_logs: List[str]
+
+Parent Graph
+class EntryGraphState(TypedDict):
+    # inputs
+    raw_logs: List[Log]
+    cleaned_logs: List[Log]
+
+    # subgraph returns
+    processed_logs:  Annotated[List[int], add] # This will be generated in BOTH sub-graphs
+    fa_summary: str # This will only be generated in the FA sub-graph
+    report: str # This will only be generated in the QS sub-graph
+
+
+if we dont specify output schema then whole state is returned?
+Yes. If you do not specify an output_schema, LangGraph uses the graph's state schema as its output schema.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
