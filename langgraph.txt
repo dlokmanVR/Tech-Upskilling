@@ -227,19 +227,34 @@ if we dont specify output schema then whole state is returned?
 Yes. If you do not specify an output_schema, LangGraph uses the graph's state schema as its output schema.
 
 
+Map-reduce
+
+https://github.com/langchain-ai/langchain-academy/blob/main/module-4/map-reduce.ipynb
+
+Map-reduce operations are essential for efficient task decomposition and parallel processing.
+
+It has two phases:
+(1) Map - Break a task into smaller sub-tasks, processing each sub-task in parallel.
+(2) Reduce - Aggregate the results across all of the completed, parallelized sub-tasks.
 
 
+subjects_prompt = """Generate a list of 3 sub-topics that are all related to this overall topic: {topic}."""
+prompt = subjects_prompt.format(topic=state["topic"])
 
 
+graph.add_conditional_edges(   <--- conditional word - misleading
+    "generate_topics",
+    continue_to_jokes,
+    ["generate_joke"]   <=== invoked multiple times based on continue_to_jokes
+)
+
+Parameter		    Purpose
+"generate_topics"	Source node
+continue_to_jokes	Routing function
+["generate_joke"]	Possible destination nodes
 
 
+so its just routing it multiple times based on continue_to_jokes. why is it conditional
+Yes, exactly. It is routing to the same node multiple times based on the output of continue_to_jokes().
 
-
-
-
-
-
-
-
-
-
+The term conditional is somewhat misleading in this example because there is no explicit if/else condition.
