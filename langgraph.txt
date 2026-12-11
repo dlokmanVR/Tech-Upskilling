@@ -258,3 +258,510 @@ so its just routing it multiple times based on continue_to_jokes. why is it cond
 Yes, exactly. It is routing to the same node multiple times based on the output of continue_to_jokes().
 
 The term conditional is somewhat misleading in this example because there is no explicit if/else condition.
+
+
+==== Research Assistant
+
+Name            Affiliation            Role
+--------------  ---------------------  -------------------------
+John Smith      Amazon Web Services    Cloud Security Specialist
+Sarah Johnson   Deloitte               Enterprise AI Architect
+David Miller    Gartner                Technology Research Analyst
+Emily Brown     Stanford University    AI Research Scientist
+
+
+class Analyst(BaseModel):
+    affiliation: str = Field(
+        description="Primary affiliation of the analyst.",
+    )
+    name: str = Field(
+        description="Name of the analyst."
+    )
+    role: str = Field(
+        description="Role of the analyst in the context of the topic.",
+    )
+    description: str = Field(
+        description="Description of the analyst focus, concerns, and motives.",
+    )
+    @property
+    def persona(self) -> str:
+        return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+
+@property is a Python decorator that allows a method to be accessed like an attribute instead of calling it like a function.
+Yes, persona is defined as a method, but @property changes how you access it.
+
+@property => can access function like an attribute
+
+1. Without @property
+
+class Analyst(BaseModel):
+    name: str
+    role: str
+
+    def persona(self) -> str:
+        return f"Name: {self.name}\nRole: {self.role}"
+
+Usage:
+
+analyst = Analyst(name="John", role="Security Analyst")
+
+print(analyst.persona())
+
+Notice the parentheses ().
+
+
+2. With @property
+
+class Analyst(BaseModel):
+    name: str
+    role: str
+
+    @property
+    def persona(self) -> str:
+        return f"Name: {self.name}\nRole: {self.role}"
+
+Usage:
+
+analyst = Analyst(name="John", role="Security Analyst")
+
+print(analyst.persona)
+
+
+
+graph.stream(None, thread, stream_mode="values")
+The values streaming mode returns complete state snapshots (can be multiple and older ones as well) throughout graph execution
+
+so we get a state snapshot after each node is executed?
+Yes. With stream_mode="values", you receive a complete state snapshot after each graph execution step (superstep), as well as the
+starting state.
+
+graph.stream(None, thread, stream_mode="updates")
+Alternatively, use stream_mode="updates" to display only the node's returned updates:
+
+Streaming mode	What is returned
+values	Complete state after each superstep
+updates	Individual node's state updates
+
+So, values shows how the ***entire state*** evolves throughout graph execution, not just the final state.
+
+Important distinction: Nodes vs. supersteps
+If nodes execute sequentially, you generally receive a state snapshot after each node.
+
+If multiple nodes execute in parallel within the same superstep, their updates are combined before emitting the next state snapshot.
+
+node_name = next(iter(event.keys()))
+This extracts the first dictionary key, which represents the name of the LangGraph node that produced the update.
+
+
+get_buffer_string() is a LangChain utility function that converts a list of message objects into a single human-readable string,
+including the message roles.
+
+	from langchain_core.messages import get_buffer_string
+
+	from langchain_core.messages import (
+		HumanMessage,
+		AIMessage,
+		get_buffer_string
+	)
+
+	messages = [
+		HumanMessage(content="What is LangGraph?"),
+		AIMessage(content="LangGraph is an agent orchestration framework."),
+		HumanMessage(content="Does it support checkpointing?"),
+		AIMessage(content="Yes, it supports checkpointing.")
+	]
+
+	transcript = get_buffer_string(messages)
+
+	print(transcript)
+
+
+	Output:
+		Human: What is LangGraph?
+		AI: LangGraph is an agent orchestration framework.
+		Human: Does it support checkpointing?
+		AI: Yes, it supports checkpointing.
+
+from typing import List
+from typing_extensions import TypedDict
+from pydantic import BaseModel, Field
+
+class Analyst(BaseModel):
+    affiliation: str = Field(
+        description="Primary affiliation of the analyst.",
+    )
+    name: str = Field(
+        description="Name of the analyst."
+    )
+    role: str = Field(
+        description="Role of the analyst in the context of the topic.",
+    )
+    description: str = Field(
+        description="Description of the analyst focus, concerns, and motives.",
+    )
+    @property
+    def persona(self) -> str:
+        return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+
+class Perspectives(BaseModel):
+    analysts: List[Analyst] = Field(
+        description="Comprehensive list of analysts with their roles and affiliations.",
+    )
+
+class GenerateAnalystsState(TypedDict):    <==== state for all the Analysts
+    topic: str # Research topic
+    max_analysts: int # Number of analysts
+    human_analyst_feedback: str # Human feedback
+    analysts: List[Analyst] # Analyst asking questions
+
+================================================================================
+
+Generate Question
+
+
+import operator
+from typing import  Annotated
+from langgraph.graph import MessagesState
+
+class InterviewState(MessagesState):
+    max_num_turns: int # Number turns of conversation
+    context: Annotated[list, operator.add] # Source docs  <=	== context stores the retrieved research information from external sources that the Expert AI uses to answer the analyst's questions.
+    analyst: Analyst # Analyst asking questions
+    interview: str # Interview transcript   <=== complete conversation between one AI analyst and the Expert AI, formatted as a single string.
+    sections: list # Final key we duplicate in outer state for Send() API <=== sections is result of each interview. see below
+    This field stores the research report section generated by an individual analyst-expert interview, which will subsequently be passed to the parent graph
+
+
+class SearchQuery(BaseModel):
+    search_query: str = Field(None, description="Search query for retrieval.")
+
+
+
+class ResearchGraphState(TypedDict):
+    topic: str # Research topic
+    max_analysts: int # Number of analysts
+    human_analyst_feedback: str # Human feedback
+    analysts: List[Analyst] # Analyst asking questions
+    sections: Annotated[list, operator.add] # Send() API key
+    introduction: str # Introduction for the final report
+    content: str # Content for the final report
+    conclusion: str # Conclusion for the final report
+    final_report: str # Final report
+
+
+=======
+
+Module 5: Long-Term Memory
+
++------------------+------------------------------------------+--------------------------------------+
+| Feature          | Short-term                               | Long-term                            |
++------------------+------------------------------------------+--------------------------------------+
+| Scope            | Within session (thread)                  | Across session (thread)              |
++------------------+------------------------------------------+--------------------------------------+
+| Example use-case | Persist conversational history, allow    | Remember information about a         |
+|                  | interruptions in a chat (e.g., if user   | specific user across all chat        |
+|                  | is idle or to allow human-in-the-loop)   | sessions                             |
++------------------+------------------------------------------+--------------------------------------+
+| LangGraph usage  | Checkpointer***                          | Store***                             |
++------------------+------------------------------------------+--------------------------------------+
+
+
+Long-term memory updating (Comparison)
+
++------------+--------------------------+------------------------------+------------------------------+
+| Approach   | Type                     | Pro                          | Con                          |
++------------+--------------------------+------------------------------+------------------------------+
+| Hot-path   | During runtime (ChatGPT) | Real-time updates with       | Can affect UX / latency and  |
+|            |                          | transparency for user        | degrade performance          |
++------------+--------------------------+------------------------------+------------------------------+
+| Background | As a separate process    | Lower risk of UX /           | Frequency of memory writing  |
+|            |                          | performance degradation      | needs to be tuned            |
++------------+--------------------------+------------------------------+------------------------------+
+
+
+Memory Types
+
+Semantic: Facts about a user
+Episodic: Experiences. Past Agent Actions
+Procedural: Agent's System Prompt
+
+
+Introduction to the LangGraph Store
+The LangGraph Memory Store provides a way to store and retrieve information across threads in LangGraph.
+
+This is an open source base class for persistent key-value stores.
+
+import uuid
+from langgraph.store.memory import InMemoryStore
+in_memory_store = InMemoryStore()
+
+
+When storing objects (e.g., memories) in the Store, we provide:
+
+The namespace for the object, a tuple (similar to directories)  <===
+the object key (similar to filenames)
+the object value (similar to file contents)
+
+
+memories = in_memory_store.search(namespace_for_memory)
+
+# Get the memory by namespace and key
+memory = in_memory_store.get(namespace_for_memory, key)
+
+
++---------------------------+-----------------------------------+---------------------------------------+
+| Feature                   | Short-term memory                 | Long-term memory                      |
++---------------------------+-----------------------------------+---------------------------------------+
+| LangGraph mechanism       | Checkpointer                      | Store                                 |
++---------------------------+-----------------------------------+---------------------------------------+
+| In-memory implementation  | InMemorySaver                     | InMemoryStore                         |
++---------------------------+-----------------------------------+---------------------------------------+
+| Production implementation | PostgresSaver                     | PostgresStore                         |
++---------------------------+-----------------------------------+---------------------------------------+
+| Identifier                | thread_id                         | Namespace and key                     |
++---------------------------+-----------------------------------+---------------------------------------+
+| Scope                     | Within a thread                   | Across multiple threads               |
++---------------------------+-----------------------------------+---------------------------------------+
+| Typical data              | Conversation history, graph state | User preferences, facts, profiles     |
++---------------------------+-----------------------------------+---------------------------------------+
+| Automatic persistence     | Yes, graph state is checkpointed  | Application explicitly writes         |
+|                           |                                   | memories                              |
++---------------------------+-----------------------------------+---------------------------------------+
+
+
+
+We want a chatbot that has two types of memory:
+
+Short-term (within-thread) memory: Chatbot can persist conversational history and / or allow interruptions in a chat session.
+Long-term (cross-thread) memory: Chatbot can remember information about a specific user across all chat sessions.
+
+
+For short-term memory, we'll use a checkpointer.
+
+in summary:
+They write the graph state at each step to a thread.
+They persist the chat history in the thread.
+They allow the graph to be interrupted and / or resumed from any step in the thread.
+
+
+
+Store
+
+what is the difference?
+from langgraph.store.memory import InMemoryStore
+VS
+from langgraph.store.base import BaseStore
+
+
+The difference is that BaseStore is an abstract base class, whereas InMemoryStore is a concrete implementation of BaseStore.
+
+
+
+# Store for long-term (across-thread) memory
+across_thread_memory = InMemoryStore()
+
+# Checkpointer for short-term (within-thread) memory
+within_thread_memory = MemorySaver()
+
+# Compile the graph with the checkpointer fir and store
+graph = builder.compile(checkpointer=within_thread_memory, store=across_thread_memory)
+
+
+
+
+
+def call_model(state: MessagesState, config: RunnableConfig, store: BaseStore):
+
+    """Load memory from the store and use it to personalize the chatbot's response."""
+
+    # Get the user ID from the config
+    user_id = config["configurable"]["user_id"]
+
+
+
+*** Invoke above
+
+config = {"configurable": {"thread_id": "1", "user_id": "1"}}
+
+# User input
+input_messages = [HumanMessage(content="Hi, my name is Lance")]
+
+# Run the graph
+for chunk in graph.stream({"messages": input_messages}, config, stream_mode="values"):
+    chunk["messages"][-1].pretty_print()
+
+
+
+    # Format the memory in the system prompt
+    system_msg = MODEL_SYSTEM_MESSAGE.format(memory=existing_memory_content)
+
+    # Respond using memory as well as the chat history
+    response = model.invoke([SystemMessage(content=system_msg)]+state["messages"])
+
+
+where does langgraph store long term memory in this case? is it in a database? or in memory?
+https://github.com/langchain-ai/langchain-academy/blob/main/module-5/memory_store.ipynb
+
+In this LangChain Academy notebook — memory_store.ipynb, long-term memory is stored in RAM, not in a database,
+because the example uses InMemoryStore
+
+
+2. Why is it called long-term memory if it is stored in RAM?
+In LangGraph, long-term refers to the scope of the memory, not the durability of the storage.
+
+
+3. How is it implemented in production?
+For durable long-term memory, you can replace InMemoryStore with a database-backed implementation such as PostgresStore.
+
+
+from langgraph.store.postgres import PostgresStore
+
+DB_URI = "postgresql://username:password@localhost:5432/agentdb"
+
+with PostgresStore.from_conn_string(DB_URI) as store:
+
+    store.setup()
+
+    store.put(
+        ("memory", "user-001"),
+        "profile",
+        {"name": "Dan", "location": "Houston"}
+    )
+
+
+so short term memory is persisting conversation history?
+Yes. In LangGraph, short-term memory primarily involves persisting and retrieving conversation history within the same thread.
+
+However, technically, the checkpointer persists the entire graph state, not just conversation history.
+
+For example, when using:
+
+builder = StateGraph(MessagesState)
+
+graph = builder.compile(
+    checkpointer=MemorySaver()
+)
+
+
+MessagesState contains the conversation messages, so the checkpointer automatically persists them.
+
+
+
+Memory Schema + Profile
+
+Trustcall library for creating and updating **complex** profile schemas
+Created by langchain
+
+trustcall_extractor = create_extractor(
+    model,
+    tools=[UserProfile, UserPreferences, UserAddress],
+    tool_choice="UserProfile"
+)
+
+In this case:
+- tools defines three available extraction schemas.
+- tool_choice instructs the LLM to specifically use UserProfile.
+
+For updating, TrustCall takes a set of messages as well as the existing schema.
+
+The central idea is that it prompts the model to produce a JSON Patch to update only the relevant parts of the
+schema.
+
+This is less error-prone than naively overwriting the entire schema.
+
+
+
+Chatbot with Collection Schema
+
+
+What is zip(result["responses"], result["response_metadata"])
+
+zip(result["responses"], result["response_metadata"]) pairs each response with its corresponding metadata based on its position in the two lists.
+
+responses = ["Response A", "Response B", "Response C"]
+
+metadata = ["Metadata A", "Metadata B", "Metadata C"]
+
+for r, rmeta in zip(responses, metadata):
+    print(r, rmeta)
+
+
+Output
+
+Response A Metadata A
+Response B Metadata B
+Response C Metadata C
+
+
+    # Save the memories from Trustcall to the store
+    for r, rmeta in zip(result["responses"], result["response_metadata"]):
+        store.put(namespace,
+                  rmeta.get("json_doc_id", str(uuid.uuid4())), <== will use json_doc_id to update existing memory or use (uuid.uuid4() for new memory
+                  r.model_dump(mode="json"),
+            )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
