@@ -1,3 +1,28 @@
+LangChain/LangGraph in AWS - TODO later
+https://github.com/langchain-ai/langchain-aws/tree/main/samples
+Eg AgentCoreMemorySaver implementation for Langchain/Langgraph
+https://github.com/langchain-ai/langchain-aws/blob/main/samples/memory/agentcore_memory_checkpointer.ipynb
+https://github.com/langchain-ai/langchain-aws/blob/main/samples/memory/agentcore_memory_checkpointer.ipynb
+
+LangChain/Langraph AWS Integrations
+https://docs.langchain.com/oss/python/integrations/providers/aws
+
+Langgraph on Agentcore
+https://github.com/awslabs/agentcore-samples/tree/main/03-integrations/agentic-frameworks/langgraph?utm_source=chatgpt.com
+
+
+Lab	What you learn
+Short-term memory	AgentCoreMemorySaver, state persistence and checkpointing
+ https://github.com/awslabs/agentcore-samples/tree/main/01-features/04-manage-context-of-your-agent/memory/01-short-term-memory/examples/single-agent/with-langgraph-agent?utm_source=chatgpt.com
+Long-term memory	AgentCoreMemoryStore and persistent user memories
+https://github.com/awslabs/agentcore-samples/tree/main/01-features/04-manage-context-of-your-agent/memory/02-long-term-memory/examples/single-agent/with-langgraph-agent?utm_source=chatgpt.com
+Observability	    Instrumenting LangGraph agents
+https://github.com/awslabs/agentcore-samples/tree/main/03-integrations/agentic-frameworks/langgraph/observability?utm_source=chatgpt.com
+AgentCore Runtime	Deploying LangGraph agents to AWS
+https://github.com/awslabs/agentcore-samples/tree/main/01-features/02-host-your-agent/01-runtime/01-hosting-agents/01-http-protocol/02-langgraph-bedrock?utm_source=chatgpt.com
+
+https://github.com/aws-samples/langgraph-agents-with-amazon-bedrock
+
 ==dynamic-breakpoints.ipynb==
 
 
@@ -699,6 +724,547 @@ Response C Metadata C
                   rmeta.get("json_doc_id", str(uuid.uuid4())), <== will use json_doc_id to update existing memory or use (uuid.uuid4() for new memory
                   r.model_dump(mode="json"),
             )
+
+
+
+Memory Agent
+
+
+tool_name = "Memory"
+existing_memories = [(str(i), tool_name, memory.model_dump()) for i, memory in enumerate(result["responses"])] if result["responses"] else None
+
+existing_memories <=== list of tuples
+[('0',
+  'Memory',
+  {'content': 'Lance had a nice bike ride in San Francisco this morning.'})]
+
+existing_memories has to be in this format
+existing_memories is a list of tuples
+where each tuple contains three elements:
+1. A string representing the memory ID.
+2. A string representing the tool name.
+3. A dictionary containing the memory data.
+
+# Invoke the extractor with our updated conversation and existing memories
+result = trustcall_extractor_see_all_tool_calls.invoke({"messages": updated_conversation,
+                                                        "existing": existing_memories})
+
+
+
+existing_memories = [(str(i), tool_name, memory.model_dump()) for i, memory in enumerate(result["responses"])] if result["responses"] else None
+
+why do we have to enumerate(result["responses"])]? result["responses"] is not a list?
+
+
+for memory in result["responses"]:                <== gives only item
+for i, memory in enumerate(result["responses"]):  <== gives both index and item
+
+Yes, result["responses"] is already a list.
+
+The purpose of enumerate() is not to convert it into a list. It allows you to retrieve both the index and the value of each element while iterating through the list.
+
+1. Without enumerate()
+
+for memory in result["responses"]:
+    print(memory)
+
+
+Output:
+
+Memory(content='Lance enjoys biking.')
+Memory(content='Lance lives in San Francisco.')
+Memory(content='Lance likes coffee.')
+
+
+You only have access to the memory object.
+
+2. With enumerate()
+
+for i, memory in enumerate(result["responses"]):
+    print(i, memory)
+
+Output:
+
+Now you have access to both the index (i) and the memory object (memory).
+
+
+
+memory.model_dump() is a Pydantic method that converts a Pydantic model instance into a Python dictionary.
+
+
+
+result["responses"] is a Python list containing Pydantic model instances.
+
+result["responses"] = [
+    Memory(content="Lance enjoys biking."),
+    Memory(content="Lance lives in San Francisco.")
+]
+
+
+Assuming the Pydantic model is defined as:
+
+class Memory(BaseModel):
+    content: str
+
+memory = Memory(content="Lance enjoys biking.")
+
+
+Before calling model_dump():
+
+print(memory)
+
+Output: Memory(content='Lance enjoys biking.')
+
+
+After calling model_dump():
+print(memory.model_dump())
+
+Output: {'content': 'Lance enjoys biking.'}
+
+
+2. Data type comparison
+
+Expression                Data type
+------------------------  --------------------------------
+memory                    Memory (Pydantic model instance)
+memory.content            str
+memory.model_dump()       dict
+memory.model_dump_json()  str (JSON string)
+
+
+result["response_metadata"] is a list of dictionaries containing metadata associated with the extracted responses.
+
+
+
+# Invoke the extractor with our updated conversation and existing memories
+result = trustcall_extractor_see_all_tool_calls.invoke({"messages": updated_conversation,
+                                                        "existing": existing_memories})
+
+
+# Metadata contains the tool call
+for m in result["response_metadata"]:
+    print(m)
+
+
+{'id': 'call_bF0w0hE4YZmGyDbuJVe1mh5H', 'json_doc_id': '0'}  <== First response
+{'id': 'call_fQAxxRypV914Xev6nJ9VKw3X'}                      <== Second response
+
+call_bF0w0hE4YZmGyDbuJVe1mh5H <== tool call to update memory
+call_fQAxxRypV914Xev6nJ9VKw3X <== tool call to add memory
+
+Property       First response       Second response
+-------------  -------------------  -------------------
+id             Present              Present
+json_doc_id    '0'                  Not present
+Operation      Update memory        Create new memory
+Existing ID    '0'                  None
+
+
+result["responses"]  ==> actual memories
+result["messages"]   ==> tool calls
+result["response_metadata"] ==> tool calls metadata
+
+
+
+This agent can make a decision to update three types of long-term memory:
+
+(a) Create or update a user profile with general user information
+
+(b) Add or update items in a ToDo list collection
+
+(c) Update its own instructions on how to update items to the ToDo list
+
+
+
+
+from pydantic import BaseModel, Field
+
+
+class Memory(BaseModel):
+    content: str = Field(description="The main content of the memory. For example: User expressed interest in learning about French.")
+
+class MemoryCollection(BaseModel):
+    memories: list[Memory] = Field(description="A list of memories about the user.")
+
+
+
+class UpdateMemory(TypedDict):
+    """ Decision on what memory type to update """
+    update_type: Literal['user', 'todo', 'instructions']
+
+
+response = model.bind_tools([UpdateMemory], parallel_tool_calls=False).invoke([SystemMessage(content=system_msg)]+state["messages"])
+
+
+Question:
+function call is bind_tools but UpdateMemory is a class and not a tool. explain
+
+
+You are correct. UpdateMemory is a class, not an executable tool function.
+
+However, LangChain's bind_tools() supports both actual executable functions and classes that define tool schemas.
+
+In this notebook, UpdateMemory is used to obtain a structured decision from the LLM, rather than execute a function.
+
+
+class UpdateMemory(TypedDict):
+    """Decision on what memory type to update."""
+
+    update_type: Literal['user', 'todo', 'instructions']
+
+response = model.bind_tools([UpdateMemory], parallel_tool_calls=False).invoke([SystemMessage(content=system_msg)]+state["messages"])
+
+UpdateMemory is the tool schema that can be called by the LLM
+
+Think of the tool schema as a contract between the LLM and your application, similar to an API contract. It describes what can be requested, without providing the underlying implementation.
+
+no tools added to model. tool schema added to model via model.bind_tools([UpdateMemory],
+with this information the model can make the following call
+
+{
+    "name": "UpdateMemory",     <== schema class name
+    "args": {
+        "update_type": "user"   <==
+    },
+    "id": "call_abc123",
+    "type": "tool_call"
+}
+
+
+
+
+it uses Trustcall to update todos and profile but not instructions. why?
+Because the user profile and ToDo list are structured memories, whereas instructions are stored as a single unstructured text
+memory.
+
+Trustcall is particularly useful when extracting, inserting and updating structured data.
+
+
+1. User profile — uses Trustcall
+The user profile contains structured fields defined using a Pydantic model.
+
+For example:
+
+{
+    "name": "Dan",
+    "location": "Houston",
+    "job": "AI Engineer",
+    "interests": ["AWS", "LangGraph"]
+}
+
+
+If the user says:
+I moved to Dallas.
+
+
+Trustcall can update the location field while preserving the other fields.
+
+There is no need to regenerate the entire profile from scratch.
+
+
+
+2. ToDo list — uses Trustcall
+The ToDo list is a collection of structured memory objects.
+
+
+
+[
+    {
+        "task": "Learn LangGraph",
+        "status": "in progress"
+    },
+    {
+        "task": "Learn Terraform",
+        "status": "not started"
+    }
+]
+
+
+
+Trustcall is useful here because it can:
+- Insert new ToDo items.
+- Identify existing ToDo items.
+- Update specific fields.
+- Preserve unrelated ToDo items.
+- Handle multiple memory updates in one invocation.
+
+
+
+3. Instructions — does not use Trustcall
+Instructions are stored as a single text document.
+
+For example:
+
+{
+    "memory": "Prioritize work-related tasks and include deadlines."
+}
+
+If the user says:
+Also include the estimated time required for each task.
+
+
+The LLM can regenerate the complete instruction text:
+
+
+{
+    "memory": "Prioritize work-related tasks, include deadlines, and provide estimated completion times."
+}
+
+DOes not use Trustcall
+
+It then overwrites the existing instruction memory using a fixed key:
+key = "user_instructions"
+
+store.put(
+    namespace,
+    key,
+    {"memory": new_memory.content}
+)
+
+
+def update_profile(state: MessagesState, config: RunnableConfig, store: BaseStore):
+updated_messages=list(merge_message_runs(messages=[SystemMessage(content=TRUSTCALL_INSTRUCTION_FORMATTED)] + state["messages"][:-1]))
+
+why is it not using the last message?
+state["messages"][:-1] returns all messages except the last message.
+
+because last call will be a tool call before calling update_profile <===
+
+Now we can create a new thread.
+
+This creates a new session.
+
+
+from pydantic import BaseModel, Field
+
+
+class Memory(BaseModel):
+    content: str = Field(description="The main content of the memory. For example: User expressed interest in learning about French.")
+
+class MemoryCollection(BaseModel):
+    memories: list[Memory] = Field(description="A list of memories about the user.")
+
+
+
+class UpdateMemory(TypedDict):
+    """ Decision on what memory type to update """
+    update_type: Literal['user', 'todo', 'instructions']
+
+class Profile(BaseModel):
+    """This is the profile of the user you are chatting with"""
+    name: Optional[str] = Field(description="The user's name", default=None)
+    location: Optional[str] = Field(description="The user's location", default=None)
+    job: Optional[str] = Field(description="The user's job", default=None)
+    connections: list[str] = Field(
+        description="Personal connection of the user, such as family members, friends, or coworkers",
+        default_factory=list
+    )
+    interests: list[str] = Field(
+        description="Interests that the user has",
+        default_factory=list
+    )
+
+# ToDo schema
+class ToDo(BaseModel):
+    task: str = Field(description="The task to be completed.")
+    time_to_complete: Optional[int] = Field(description="Estimated time to complete the task (minutes).")
+    deadline: Optional[datetime] = Field(
+        description="When the task needs to be completed by (if applicable)",
+        default=None
+    )
+    solutions: list[str] = Field(
+        description="List of specific, actionable solutions (e.g., specific ideas, service providers, or concrete options relevant to completing the task)",
+        min_items=1,
+        default_factory=list
+    )
+    status: Literal["not started", "in progress", "done", "archived"] = Field(
+        description="Current status of the task",
+        default="not started"
+    )
+
+
+# Trustcall instruction
+TRUSTCALL_INSTRUCTION = """Reflect on following interaction.
+
+Use the provided tools to retain any necessary memories about the user.
+
+Use parallel tool calling to handle updates and insertions simultaneously.
+
+System Time: {time}"""
+
+
+
+# Instructions for updating the ToDo list
+CREATE_INSTRUCTIONS = """Reflect on the following interaction.
+
+Based on this interaction, update your instructions for how to update ToDo list items.
+
+Use any feedback from the user to update how they like to have items added, etc.
+
+Your current instructions are:
+
+<current_instructions>
+{current_instructions}
+</current_instructions>"""
+
+
+existing_memories = ([(existing_item.key, tool_name, existing_item.value)   for existing_item in existing_items]                           if existing_items                           else None                         )
+
+why do we need () surrounding it
+
+The outer parentheses () are used to allow the Python expression to span multiple lines.
+
+updated_messages=list(merge_message_runs(messages=[SystemMessage(content=TRUSTCALL_INSTRUCTION_FORMATTED)] + state["messages"][:-1]))
+
+5. Why use merge_message_runs()?
+It normalizes the conversation history before passing it to the LLM, reducing unnecessary message boundaries and improving
+compatibility with model providers ***that expect alternating human and assistant messages.****
+
+
+# Save the memories from Trustcall to the store
+    for r, rmeta in zip(result["responses"], result["response_metadata"]):
+        store.put(namespace,
+                  rmeta.get("json_doc_id", str(uuid.uuid4())), <=== json_doc_id is update memory,uuid.uuid4 if adding memory
+                  r.model_dump(mode="json"),                   <=== memory to be updated or added
+
+
+
+class MessagesState(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
+
+AnyMessage
+
+AnyMessage = Union[
+    AIMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+    FunctionMessage,
+    ChatMessage
+]
+
+Message type     Common properties
+---------------  --------------------------------------
+HumanMessage     content, id, name
+AIMessage        content, id, name, tool_calls
+SystemMessage    content, id, name
+ToolMessage      content, id, name, tool_call_id   <===
+FunctionMessage  content, id, name
+ChatMessage      content, id, name, role
+
+
+following ToolMessage schema - last line from function
+return {"messages": [{"role": "tool", "content": "updated profile", "tool_call_id":tool_calls[0]['id']}]}
+
+
+tool calls
+  update_profile
+  update_todos
+  update_instructions
+
+last line of function
+return {"messages": [{"role": "tool", "content": "updated profile", "tool_call_id":tool_calls[0]['id']}]}
+return {"messages": [{"role": "tool", "content": todo_update_msg, "tool_call_id":tool_calls[0]['id']}]}
+return {"messages": [{"role": "tool", "content": "updated instructions", "tool_call_id":tool_calls[0]['id']}]}
+
+
+Deployment
+
+
+Memory in AgentCore when using Langchain or Langgraph
+https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-integrate-lang.html?utm_source=chatgpt.com
+
+Run is only a single execution of a graph But Thread supports multi-turn interactions
+
+
+LangGraph CLI       AWS AgentCore CLI       Purpose
+------------------  ----------------------  ------------------------------------------------
+langgraph dev       agentcore dev           Local development
+langgraph up        No direct equivalent    Local testing of the complete Agent Server stack
+langgraph build     agentcore build         Prepare deployment artifacts
+langgraph deploy    agentcore deploy        Cloud deployment
+LangSmith Cloud     AgentCore Runtime       Hosted agent execution
+
+
+1. langgraph dev  ***Local development***
+
+Starts a lightweight Agent Server directly on your local machine using Python.
+- No Docker required.
+- No PostgreSQL required.
+- No Redis required.
+- Uses in-memory checkpoint persistence by default.
+- Supports hot reload when you modify your Python code.
+- Allows you to interact with your agent through LangSmith Studio and API endpoints.
+
+
+2. langgraph up  ***Local production-like testing***
+
+
+Builds your application into a Docker image and starts the full Agent Server infrastructure on your local machine.
+
+By default, it launches three Docker containers:
+
+Container 1: Agent Server: API Server + Workers + Your LangGraph Agent
+Container 2: PostgreSQL - Persistent state
+Container 3: Redis - Worker coordination
+
+What it does:
+- Builds the Agent Server Docker image.
+- Installs your application dependencies inside the container.
+- Starts PostgreSQL for persistent storage.
+- Starts Redis for worker coordination.
+- Starts background workers.
+- Exposes your agent through REST API endpoints.
+- Creates a production-like environment for testing.
+
+
+3) langgraph deploy  ***Cloud deployment***
+
+Deploys your LangGraph application to LangSmith's hosted infrastructure.
+
+Deployed Agent Server - Your LangGraph Agent
+Managed PostgreSQL
+Managed Redis
+
+
+What it does:
+- Packages your application source code.
+- Submits it for deployment.
+- Builds the Docker image.
+- Deploys the Agent Server.
+- Provisions supporting infrastructure.
+- Provides a remote API endpoint.
+
+
+
+
+Feature                 What it gave us
+----------------------  ------------------------------------------------
+Online Evaluator        Scored every thread in the shift
+Automation              Sent the threads into a queue
+Annotation Queue        A human review pass confirmed eight of ten
+Insights                How customers are engaging with the agent
+Dashboard + Alert       Watching it now
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
