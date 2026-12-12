@@ -23,6 +23,17 @@ https://github.com/awslabs/agentcore-samples/tree/main/01-features/02-host-your-
 
 https://github.com/aws-samples/langgraph-agents-with-amazon-bedrock
 
+
+The AWS documentation currently separates them:
+Step	Documentation
+Create the memory resource using AgentCore CLI	AWS Memory provisioning
+Integrate AgentCoreMemorySaver and AgentCoreMemoryStore	AWS LangGraph integration
+
+My recommendation combines these two documented procedures.
+
+Using the CLI is not mandatory. Creating the underlying AgentCore Memory resource is mandatory when using these two Python classes, unless you already have an existing resource.
+
+
 ==dynamic-breakpoints.ipynb==
 
 
