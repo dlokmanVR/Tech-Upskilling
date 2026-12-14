@@ -1,0 +1,32 @@
+Terraform
+
+Fundamentals
+https://www.udemy.com/course/terraform-for-the-absolute-beginners/?utm_source=chatgpt.com&couponCode=MT261214USG2
+
+
+Selective Videos
+https://www.udemy.com/course/terraform-fast-track/?couponCode=MT261214USG2
+
+Selective Videos
+https://www.udemy.com/course/terraform-on-aws-with-sre-iac-devops-real-world-demos/?utm_source=chatgpt.com&couponCode=MT261214USG2
+https://www.udemy.com/course/mastering-terraform-beginner-to-expert/?couponCode=MT261214USG2
+
+Udemy
+
+
+Terraform Intro Workshop: https://catalog.workshops.aws/terraform101/en-US
+
+Official
+https://developer.hashicorp.com/terraform/tutorials/aws-get-started
+https://developer.hashicorp.com/terraform/tutorials/aws
+https://developer.hashicorp.com/terraform/tutorials
+
+
+
+Workshops
+https://catalog.workshops.aws/terraform101/en-US
+https://catalog.workshops.aws/terraform-cicd-on-aws/en-US
+https://catalog.workshops.aws/building-generative-ai-apps-on-aws-with-terraform/en-US
+
+AgentCore - Terraform
+https://github.com/awslabs/agentcore-samples/tree/main/04-infrastructure-as-code/terraform?utm_source=chatgpt.com
