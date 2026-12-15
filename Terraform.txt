@@ -30,3 +30,801 @@ https://catalog.workshops.aws/building-generative-ai-apps-on-aws-with-terraform/
 
 AgentCore - Terraform
 https://github.com/awslabs/agentcore-samples/tree/main/04-infrastructure-as-code/terraform?utm_source=chatgpt.com
+
+
+==================================================================================================================
+
+
+Terraform Providers
+https://registry.terraform.io/browse/providers
+https://registry.terraform.io/providers/hashicorp
+https://registry.terraform.io/providers/hashicorp/local/latest
+
+Terraform AWS
+https://registry.terraform.io/providers/hashicorp/aws/latest/docs
+
+s3 bucket
+https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket
+
+Provider       Provider Source       Example Resource Types
+--------------------------------------------------------------------------
+Local          hashicorp/local       local_file
+AWS            hashicorp/aws         aws_instance, aws_s3_bucket
+AzureRM        hashicorp/azurerm      azurerm_virtual_network
+Google Cloud   hashicorp/google      google_compute_instance
+Kubernetes     hashicorp/kubernetes  kubernetes_deployment
+Random         hashicorp/random      random_string, random_password
+
+IAC tools
+
+1. Configuration Management
+- Ansible
+- Puppet
+- SaltStack
+
+2. Server Templating
+- Docker
+- HashiCorp Packer
+- HashiCorp Vagrant
+
+3. Provisioning Tools
+- HashiCorp Terraform
+- AWS CloudFormation
+
+
+
+1. Configuration Management - Ansible, Puppet & SaltStack
+
+Purpose: Configure and maintain existing servers.
+
+These tools typically operate on servers that have already been provisioned.
+
+Common tasks:
+- Install software and dependencies.
+- Configure operating system settings.
+- Apply security patches.
+- Manage users and permissions.
+- Start and stop services.
+- Maintain consistent configurations across servers.
+
+Example: You have 10 existing EC2 instances and want to install Python, Nginx and CloudWatch Agent on all of them using Ansible.
+
+
+
+2. Server Templating  - Docker, HashiCorp Packer & HashiCorp Vagrant
+
+Purpose: Create reusable images or templates for consistent execution environments.
+
+Instead of configuring every server individually after creation, you prepare an environment that can be reproduced multiple times.
+
+Common tasks:
+- Preinstall software and dependencies.
+- Build Amazon Machine Images (AMIs).
+- Build container images.
+- Create reproducible development environments.
+- Standardize application environments.
+Example: You use Packer to create an AMI with Python, Nginx and CloudWatch Agent already installed. Every EC2 instance launched from this AMI inherits those configurations.
+
+
+
+3. Provisioning Tools - HashiCorp Terraform, AWS CloudFormation
+
+Purpose: Create, update and delete infrastructure resources.
+
+Common tasks:
+- Create EC2 instances.
+- Create VPCs and subnets.
+- Create S3 buckets.
+- Create IAM roles and policies.
+- Create Lambda functions.
+- Provision Amazon Bedrock resources.
+- Provision databases and load balancers.
+
+Example: You use Terraform to provision a VPC, 10 EC2 instances, an S3 bucket and a DynamoDB table.
+
+
+1. .tf file — Terraform configuration
+- Created and maintained by the developer.
+- Written in HCL (HashiCorp Configuration Language).
+- Defines the desired state of your infrastructure.
+- Should generally be committed to Git.
+
+
+2. .tfstate file — Terraform state
+- Automatically created and maintained by Terraform.
+- Written in JSON format.
+- Stores resource IDs, attributes, metadata and dependencies.
+- Maps Terraform resource definitions to real infrastructure resources.
+- Should not generally be manually edited or committed to Git.
+
+
+resource "local_file" "pet" {
+    filename = "/root/pets.txt"
+    content = "We love pets!"
+}
+
+resource ==> Block name
+local = provider  (local provider)   ==> Resource Type
+file = resource   (type of resource) ==> Resource Type
+pet  ==> Resource Name
+
+
+resource "resource_type" "resource_name" {
+    argument1 = value1
+    argument2 = value2
+}
+
+resource: The block type. Instructs Terraform to manage an infrastructure resource.
+local_file: The resource type supplied by the Local provider. Determines what kind of resource to create.
+pet: A developer-defined name used to identify and reference the resource within Terraform.
+filename: An argument specifying the path of the file to create.
+content: An argument specifying the text to write into the file.
+
+
+3. Where does the Local provider come from?
+It is downloaded from the Terraform Registry.
+
+You can explicitly declare the provider in your Terraform configuration:
+
+
+terraform {
+    required_providers {
+        local = {
+            source = "hashicorp/local"
+        }
+    }
+}
+
+resource "local_file" "pet" {
+    filename = "/root/pets.txt"
+    content  = "We love pets!"
+}
+
+https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket
+"example" is developer defined resource name to reference in terraform template
+"aws_s3_bucket" provider that makes it possible. can find these providers here: https://registry.terraform.io/providers/hashicorp/aws/latest/docs
+
+search aws_s3_bucket in both Filter and on page to find the resource
+
+1. Create an S3 bucket
+
+	resource "aws_s3_bucket" "example" {
+	bucket = "my-tf-test-bucket"   <== bucket name
+
+	tags = {
+		Name        = "My bucket"
+		Environment = "Dev"
+	}
+	}
+
+2. Reference the bucket to create an S3 object
+
+	resource "aws_s3_object" "document" {
+		bucket  = aws_s3_bucket.example.id   <=== reference example resource from above
+		key     = "pets.txt"
+		content = "We love pets!"
+	}
+
+How to reference above s3 bucket
+
+Syntax                         Valid?
+--------------------------------------------------------------------------
+example                        No
+example.id                     No
+aws_s3_bucket.example          No - Returns a resource object, not a string
+
+aws_s3_bucket.example.id       Yes
+aws_s3_bucket.example.bucket   Yes
+
+"my-tf-test-bucket"            Yes - But hardcoded
+
+
+
+
+resource "aws_instance" "webserver" {
+    ami           = "ami-0c2f25c1f66a1ff4d"
+    instance_type = "t2.micro"
+}
+
+
+do we have to use terraform init on each directory of *.tf files?
+Yes, you must run terraform init for each independent Terraform working directory, but not for each individual .tf file.
+
+1. Multiple .tf files in the same directory
+You only need to execute terraform init once initially from that directory:
+
+terraform init <== will download plugin (eg "aws_instance") to be able to work with resources
+in tf file
+
+terraform init     <== Install Plugins to .terraform folder.  Initializes the backend and installs provider plugins and modules into the .terraform directory.
+terraform plan     <== Refreshes state **in memory** and previews proposed infrastructure changes. Does not update xx.tfstate file
+terraform apply    <== Generates a plan, applies infrastructure changes, and persists updated state. Updates xx.tfstate file
+terraform show    <== terraform show displays the contents of the current Terraform state or a previously saved execution plan in a human-readable format.
+
+The plugins are installed in a hidden directory called
+.terraform/providers/
+
+For enterprise deployments, I recommend saving the execution plan and applying that exact plan:
+terraform init
+terraform fmt -check -recursive   <== Checks whether Terraform configuration files are correctly formatted, including subdirectories.
+terraform validate                <== Validates the syntax and internal consistency of the Terraform configuration.
+terraform plan -out=tfplan        <== Generates and saves the execution plan to a file called tfplan.
+terraform apply tfplan            <== Applies the exact saved execution plan without generating a new plan or requesting approval.
+terraform output                  <== display all output variables
+
+1. Main workflow commands
+
+Command              Purpose
+-------------------------------------------------------------------
+terraform init       Initialize directory and install dependencies
+terraform validate   Validate configuration. Validate syntax in all the configuration files in the folder
+terraform plan       Preview infrastructure changes
+terraform apply      Create or update infrastructure
+terraform destroy    Delete managed infrastructure
+
+
+2. Configuration and development commands
+
+Command              Purpose
+-------------------------------------------------------------------
+terraform fmt        Format Terraform configuration files (formats all the xx.tf files in the folder)
+terraform console    Evaluate Terraform expressions interactively
+terraform test       Execute Terraform tests
+terraform graph      Generate a resource dependency graph
+terraform version    Display installed Terraform version
+terraform -help      Display available commands
+
+3. State management commands
+
+Command                          Purpose
+----------------------------------------------------------------------------
+terraform state                  State management command group
+terraform state list             List resources tracked in state
+terraform state show             Display a specific resource's attributes
+terraform state mv               Change a resource's state address
+terraform state rm               Remove a resource from state
+terraform state pull             Retrieve the current state
+terraform state push             Upload a state file
+terraform state replace-provider Replace provider associations in state
+terraform state identities       Display tracked resource identities
+terraform show                   Display current state or saved plan
+terraform refresh                Synchronize state (deprecated)
+terraform force-unlock           Release a stuck state lock
+
+4. PROVIDER MANAGEMENT COMMANDS
+Priority: High
+
+Command                             Purpose
+--------------------------------------------------------------------------------
+terraform providers                 List required providers
+terraform providers lock            Update provider dependency lockfile
+terraform providers mirror          Download providers into a local mirror
+terraform providers schema          Display provider resource schemas
+
+
+5. MODULE MANAGEMENT COMMANDS
+Priority: Medium
+
+Command                             Purpose
+--------------------------------------------------------------------------------
+terraform get                       Download and install modules
+terraform modules                   List modules declared in the configuration
+
+
+6. WORKSPACE MANAGEMENT COMMANDS
+Priority: Medium
+
+Command                             Purpose
+--------------------------------------------------------------------------------
+terraform workspace                 Workspace management command group
+terraform workspace list            List available workspaces
+terraform workspace new             Create a workspace
+terraform workspace select          Switch to a workspace
+terraform workspace show            Display current workspace
+terraform workspace delete          Delete a workspace
+
+
+7. RESOURCE IMPORT AND MANAGEMENT COMMANDS
+Priority: High
+
+Command                             Purpose
+--------------------------------------------------------------------------------
+terraform import                    Bring existing resources under Terraform management
+terraform query                     Discover existing infrastructure resources
+terraform taint                     Mark a resource for replacement (deprecated)
+terraform untaint                   Remove a resource's tainted status
+terraform output                    Display root module output values
+
+
+8. AUTHENTICATION AND ADVANCED COMMANDS
+Priority: Low
+
+Command                             Purpose
+--------------------------------------------------------------------------------
+terraform login                     Authenticate with a remote Terraform service
+terraform logout                    Remove stored authentication credentials
+terraform metadata                  Access Terraform metadata
+terraform metadata functions        Display available function metadata
+terraform stacks                    Manage Terraform Stacks
+
+
+9. COMMON COMMAND OPTIONS
+Priority: High
+
+Command                             Purpose
+--------------------------------------------------------------------------------
+terraform init -upgrade             Upgrade permitted dependencies
+terraform init -reconfigure         Reconfigure the backend
+terraform init -migrate-state       Migrate state to another backend
+terraform init -backend=false       Initialize without backend access
+terraform fmt -recursive            Format configuration and subdirectories
+terraform fmt -check                Check formatting without modifying files
+terraform plan -out=tfplan          Save execution plan
+terraform plan -destroy             Preview infrastructure deletion
+terraform plan -refresh-only        Preview state synchronization
+terraform plan -target=RESOURCE     Plan for a targeted resource
+terraform apply tfplan              Apply a saved execution plan
+terraform apply -auto-approve       Apply without confirmation
+terraform apply -replace=RESOURCE   Replace a specific resource
+terraform apply -refresh-only       Synchronize state without changing infrastructure.
+**Also run automatically by commands such as terraform plan (in memory) and terraform apply**
+State refresh is also performed automatically by:
+  terraform plan   <== Refreshes state in memory without persisting it.
+  terraform apply  <== Refreshes state, applies necessary infrastructure changes, and persists updated state.
+
+This command refreshes Terraform state to match the actual infrastructure and permanently saves the updated state without modifying
+the infrastructure.
+Options:
+ manualy update xx.tf file to sync (to t3.small)
+ terraform apply and update state file to match xx.tf file. will update terraform.tfstate and actual infre to t3.micro
+
+what is the step sequence for "terraform apply"
+update aws infrastructre and then update state
+
+Source	                           Instance type	Meaning
+Configuration (main.tf)	            t3.micro	    Desired state  <== terraform apply applies this state to aws resources and updates state
+Terraform state (terraform.tfstate)	t3.small	    Recorded state
+Actual AWS infrastructure	        t3.small	    Actual state
+
+terraform destroy -auto-approve     Destroy without confirmation
+terraform output -json              Display outputs in JSON
+terraform show -json                Display state or plan in JSON
+terraform providers schema -json    Export provider schemas in JSON
+
+
+
+
+
+Terraform Configuration Files
+
+File Name       Purpose
+---------------------------------------------------------------------
+main.tf         Main configuration file containing resource definitions
+variables.tf    Contains variable declarations
+outputs.tf      Contains outputs from resources
+provider.tf     Contains provider definitions
+
+
+Terraform variable types
+
+Type     Example
+------   ----------------------
+string   "/root/pets.txt"
+number   1
+bool     true/false
+any      Default Value   <=====
+list     ["cat", "dog"]
+map      pet1 = cat
+         pet2 = dog
+set      same as list. cannot have duplicates
+object   Complex Data Structure
+tuple    Complex Data Structure
+
+
+A Terraform tuple is similar to an array with a fixed number of elements, where each element has a predefined data type
+
+variable kitty {
+  type    = tuple([string, number, bool])
+  default = ["cat", 7, true]
+}
+
+
+
+     default = ["tom", "jerry", "pluto", "daffy", "donald", "jerry", "chip", "dale"]
+
+
+Automatically loaded Terraform variable files
+- terraform.tfvars
+- terraform.tfvars.json
+- *.auto.tfvars
+- *.auto.tfvars.json
+
+Variable Definition Precedence
+
+Order   Option
+-----   ----------------------------------------
+1       Environment Variables
+2       terraform.tfvars
+3       *.auto.tfvars (alphabetical order)
+4       -var or -var-file (command-line flags)   <=== highest priority. will override others
+
+
+1. Environment Variables
+   export TF_VAR_filename="/root/cats.txt"
+
+2. terraform.tfvars
+   filename = "/root/pets.txt"
+
+3. variable.auto.tfvars
+   filename = "/root/mypet.txt"
+
+4. Command-line flags
+   terraform apply -var "filename=/root/best-pet.txt"
+
+
+You can name a .tfvars file anything you want. However, Terraform only automatically loads files that follow specific naming conventions.
+
+Filename                 Automatically Loaded
+-----------------------  --------------------
+terraform.tfvars         Yes
+terraform.tfvars.json    Yes
+variables.tfvars         No
+anything.tfvars          No
+variables.auto.tfvars    Yes
+anything.auto.tfvars     Yes
+variables.auto.tfvars.json Yes
+
+
+variables.tf is always needed even if we use terraform.tfvars?
+
+
+Yes, you need the variable declaration, but the file itself does not have to be named variables.tf.
+
+There is a difference between declaring a variable and assigning a value to it.
+
+1. variables.tf — Declares the variable
+variable "filename" {
+  type = string
+}
+
+
+2. terraform.tfvars — Assigns a value
+filename = "/root/pets.txt"
+
+
+3. main.tf — Uses the variable
+
+resource "local_file" "pet" {
+  filename = var.filename
+  content  = "My pet is a cat"
+}
+
+
+
+resource "local_file" "pet" {
+    filename = var.filename
+    content = "My favorite pet is ${random_pet.my-pet.id}"
+}
+
+resource "random_pet" "my-pet" {
+    prefix = var.prefix
+    separator = var.separator
+    length = var.length
+}
+
+Which of the following attributes are exported by the time_static resource?
+https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/static
+Will be under "Read-Only"
+
+Yes. Exported attributes generally refer to values that a resource makes available after it has been created or read by Terraform.
+
+
+
+****implicit dependency****
+
+resource "time_static" "time_update" {
+}
+
+resource "local_file" "time" {
+    filename = "/root/time.txt"
+    content = "Time stamp of this file is ${time_static.time_update.id}"
+}
+
+
+
+
+****explicit dependency**** (only use if there is no reference between the 2 like above)
+
+
+resource "local_file" "pet" {
+    filename = var.filename
+    content = "My favorite pet is Mr.Cat"
+
+    depends_on = [
+      random_pet.my-pet
+    ]
+
+}
+
+resource "random_pet" "my-pet" {
+    prefix = var.prefix
+    separator = var.separator
+    length = var.length
+}
+
+
+
+terraform destroy will only destroy resources created within the folder?
+Yes, generally. More precisely, terraform destroy destroys resources managed by the Terraform state associated with the current working directory and active workspace, not simply resources defined in that folder.
+
+Example
+Suppose you have two independent Terraform projects:
+
+terraform-projects/
+    project-a/
+        main.tf
+        terraform.tfstate
+    project-b/
+        main.tf
+        terraform.tfstate
+If you execute:
+
+cd project-a
+terraform destroy
+
+Terraform destroys the resources managed by project-a's state. Resources managed by project-b's separate state remain unaffected.
+
+
+Use Output variables to show
+output variables on screen OR
+feed output variables to other iac tools like ansible or adhoc script
+
+
+resource "random_pet" "my-pet" {
+
+  length    = var.length
+}
+
+output "pet-name" {
+
+	value = random_pet.my-pet.id
+	description = "Record the value of pet ID generated by the random_pet resource"
+}
+
+resource "local_file" "welcome" {
+    filename = "/root/message.txt"
+    content = "Welcome to Kodekloud."
+}
+
+output "welcome_message" {
+    value = local_file.welcome.content
+}
+
+
+.tfstate file is only created once "terraform apply" command is atleast executed once
+
+
+
+how can we know if changing content attribute will delete and recreate the resource or just update the resource?
+
+https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file
+
+
+The most reliable way to determine whether changing an attribute will cause Terraform to update a resource in place or destroy and recreate it is to execute:
+
+terraform plan
+
+Terraform uses the following symbols to indicate the planned action:
+
++    Create
+~    Update in place
+-    Destroy
+-/+  Destroy and recreate
++/-  Create replacement, then destroy
+
+
+***avoid??** for performance reasons. skips refreshing state based on actual resources
+
+terraform plan --refresh=false
+
+
+This command generates an execution plan without refreshing Terraform's existing managed resource state against the actual infrastructure.
+
+
+
+By default, Terraform checks the current condition of resources before calculating what needs to change.
+
+Normal terraform plan
+
+  1. Read existing Terraform state
+  2. Refresh state information from actual infrastructure (in memory)
+	Yes, that is correct. I would only add "in memory" to clarify that terraform plan does not permanently update the state file.
+  3. Compare refreshed state with configuration
+  4. Generate execution plan
+
+
+terraform plan --refresh=false
+
+  1. Read existing Terraform state
+  2. Refresh state information <=== SKIPPED
+  3. Compare previously saved state with configuration
+  4. Generate execution plan
+
+Advantages:
+- Faster execution
+- Fewer cloud API calls
+
+Disadvantages:
+- Does not detect resource drift through refresh <===
+- May generate an incorrect or incomplete plan
+- Relies on potentially outdated state
+
+
+Store .tfstate file in a remote data store eg aws s3 so teams can share most up to date state information for resources
+
+remote state store: eg aws s3, Hashicorp Consul, Terraform Cloud
+
+
+
+By default, Terraform stores the state file (terraform.tfstate) in the working directory from which you execute Terraform, assuming you use the default local backend and workspace.
+
+does "terraform plan" refresh state
+  Yes. But Only refreshes state in Memory. terraform.tfstate not updated
+
+  Yes. terraform plan automatically refreshes state by default.
+  However, there is an important distinction
+  It refreshes the state in memory by reading the actual infrastructure.
+  It does not permanently save the refreshed state to terraform.tfstate.
+
+"terraform apply" updates state permanently?
+Yes. terraform.tfstate updaed
+
+.tfstate may contain sensitive information so you should not store them in Git Repositories
+Store in backend storage eg s3
+
+Normally, we don't edit state files. but we may need to sometimes using state commands
+
+Commands
+
+terraform validate ==> to check syntax is correct
+
+
+Terraform Providers are Plugins <===
+Terraform providers are plugins that enable Terraform to interact with cloud platforms, services, APIs, and local resources
+
+
+    lifecycle {
+        prevent_destroy = true    <== applies when we do  "terraform apply". "terraform destroy" will still overridr and destroy everything
+    }
+
+
+    lifecycle {
+        ignore_changes = [
+            xx
+        ]
+    }
+
+
+resource "local_file" "pet" {
+    filename = "/root/pets.txt"
+    content = "We love pets!"
+    file_permission = "0700"
+
+    lifecycle {
+        prevent_destroy = true    <== applies when we do  "terraform apply". "terraform destroy" will still overridr and destroy everything
+    }
+
+}
+
+resource "aws_instance" "webserver" {
+    ami           = "ami-0edab43b6fa892279"
+    instance_type = "t2.micro"
+    tags = {
+        Name = "ProjectA-Webserver"
+    }
+    lifecycle {
+        ignore_changes = [
+            tags
+        ]
+    }
+}
+
+Before and after terraform apply.
+terraform apply will update state based on actual aws infra but will not update
+
+Source                     Before Apply         After Apply
+-------------------------  -------------------  -------------------
+Terraform configuration    ProjectA-Webserver   ProjectA-Webserver   <==
+Terraform state            ProjectA-Webserver   ProjectB-Webserver
+Actual AWS infrastructure  ProjectB-Webserver   ProjectB-Webserver
+
+
+
+terraform apply updates state file from actual aws infra? but then what if we modified the xx.tf file to something else? what is the sequence flow?
+
+
+Execution sequence
+
+terraform apply
+
+1. Read Terraform configuration (t3.small).
+2. Read existing Terraform state (t3.micro).
+3. Refresh state from actual AWS infrastructure (t3.micro) in memory.
+4. Compare configuration (t3.small) with refreshed state (t3.micro).
+5. Generate execution plan and request approval.
+6. Update actual AWS infrastructure to t3.small.
+7. Record the resulting AWS resource information and persist state (t3.small).
+
+
+Source                     Before Apply  After Apply
+-------------------------  ------------  -----------
+Terraform configuration    t3.small      t3.small
+Terraform state            t3.micro      t3.small
+Actual AWS infrastructure  t3.micro      t3.small
+
+
+if we put in
+
+    lifecycle {
+        ignore_changes = [
+            instance_type
+        ]
+    }
+
+will update state based on actual infra but will not update state and aws infra to match terraform configuration
+in xx.tf file
+
+
+Source                     Before Apply  After Apply
+-------------------------  ------------  -----------
+Terraform configuration    t3.small      t3.small
+Terraform state            t3.micro      t3.micro
+Actual AWS infrastructure  t3.micro      t3.micro
+
+
+whwne would we want to use
+
+    lifecycle {
+        ignore_changes = [
+            xx
+        ]
+    }
+
+
+You use ignore_changes when you want Terraform to create a resource and initialize an attribute, but allow another system to manage that attribute afterward.
+
+
+lifecycle rules
+
+Order  Option
+-----  ----------------------  ------------------------------------------------
+1      create_before_destroy   Create the resource first and then destroy older
+2      prevent_destroy         Prevents destroy of a resource
+3      ignore_changes          Ignore Changes to Resource Attributes (specific/all)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
