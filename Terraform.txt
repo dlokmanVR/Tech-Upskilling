@@ -8,9 +8,11 @@ Selective Videos
 
 
 Selective Videos
-https://www.udemy.com/course/mastering-terraform-beginner-to-expert/?couponCode=MT261214USG2   (Chatgpt recommended !!)
-https://www.udemy.com/course/terraform-fast-track/?couponCode=MT261214USG2 (shorter - 3 hours)
-https://www.udemy.com/course/terraform-on-aws-with-sre-iac-devops-real-world-demos/?utm_source=chatgpt.com&couponCode=MT261214USG2
+https://www.udemy.com/course/mastering-terraform-beginner-to-expert   (Chatgpt recommended !!)
+https://www.udemy.com/course/terraform-fast-track (shorter - 3 hours)
+
+Not Good???
+https://www.udemy.com/course/terraform-on-aws-with-sre-iac-devops-real-world-demos
 
 
 Udemy
@@ -19,7 +21,7 @@ Udemy
 Terraform Intro Workshop: https://catalog.workshops.aws/terraform101/en-US
 
 Official
-https://developer.hashicorp.com/terraform/tutorials/aws-get-started
+https://developer.hashicorp.com/terraform/tutorials/aws-get-started  (done)
 https://developer.hashicorp.com/terraform/tutorials/aws
 https://developer.hashicorp.com/terraform/tutorials
 
@@ -40,6 +42,10 @@ https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/priv
 Terraform AWS Modules
 https://registry.terraform.io/namespaces/terraform-aws-modules
 https://registry.terraform.io/modules/terraform-aws-modules/security-group/aws/latest (example)
+
+Terraform Functions
+https://developer.hashicorp.com/terraform/language/functions
+
 
 ==================================================================================================================
 
@@ -291,6 +297,13 @@ Yes, you must run terraform init for each independent Terraform working director
 
 1. Multiple .tf files in the same directory
 You only need to execute terraform init once initially from that directory:
+
+terraform init => Initialize: Install the required Terraform providers
+terraform validate  => Validates the syntax
+terraform plan => Plan: Preview the changes Terraform will make
+terraform apply => Apply: Make the changes to your infrastructure
+
+terraform state list => List all resources tracked in state file .tfstate
 
 terraform init <== will download plugin (eg "aws_instance") to be able to work with resources
 in tf file
@@ -1309,6 +1322,185 @@ file	        Copies files to a remote machine.
 Example: local-exec
 provisioner "local-exec" {
   command = "echo ${self.public_ip} > ip.txt"
+
+
+
+
+
+
+Terraform Functions
+https://developer.hashicorp.com/terraform/language/functions
+
+To test Terraform functions like file, length, toset etc (Execute from the directory folder)
+
+$ terraform console
+
+>file("/root/terraform-projects/main.tf)
+
+ resource "aws_instance" "development" {
+   ami           = "ami-0edab43b6fa892279"
+   instance_type = "t2.micro"
+ }
+
+> length(var.region)
+> max(3,4)
+
+to expand variable
+
+max(var.num...)
+
+split(',', 'xxx')
+
+join does the opposite of split. it joins the array into a string
+> join(",", ["ami-xyz", "AMI-ABC", "ami-efg"])
+ami-xyz,AMI-ABC,ami-efg
+
+substr(xx,0,3)
+
+index
+
+
+
+Terraform Workspaces
+Terraform Workspaces allow you to use the same Terraform configuration files with multiple independent state files.
+
+so for different environments eg dev, test and prod, you recommend using modules and not workspace?
+
+Yes. For enterprise AWS projects, I generally recommend reusable Terraform modules with separate environment directories rather than Terraform CLI workspaces, especially when production has different security and access requirements.
+
+
+1. Approach A — Terraform Workspaces (Chatgpt => Not Recommended)
+
+terraform-projects/
+├── main.tf
+├── variables.tf
+├── provider.tf
+├── terraform.tfstate
+└── terraform.tfstate.d/
+    ├── dev/
+    │   └── terraform.tfstate
+    ├── test/
+    │   └── terraform.tfstate
+    └── prod/
+        └── terraform.tfstate
+
+- Same configuration files.
+- Separate state files.
+- Shared backend configuration.
+- Environment switching through CLI commands.
+- Greater risk of accidentally deploying to the wrong environment.
+
+
+2. Approach B — Terraform Modules (Recommended)
+
+terraform-project/
+├── modules/
+│   ├── ec2/
+│   ├── vpc/
+│   └── s3/
+└── environments/
+    ├── dev/
+    │   ├── main.tf
+    │   ├── backend.tf
+    │   └── variables.tf
+    ├── test/
+    │   ├── main.tf
+    │   ├── backend.tf
+    │   └── variables.tf
+    └── prod/
+        ├── main.tf
+        ├── backend.tf
+        └── variables.tf
+
+
+Feature                             | Terraform Workspaces              | Modules + Separate Directories
+------------------------------------|-----------------------------------|--------------------------------
+Code reuse                          | Yes                               | Yes
+Separate state files                | Yes                               | Yes
+Separate backend configuration      | No                                | Yes
+Separate AWS accounts               | Possible                          | Easier
+Separate IAM permissions            | Requires additional configuration | Easier
+Independent CI/CD pipelines         | Possible                          | Easier
+Environment-specific infrastructure | Possible                          | More flexible
+Production isolation                | Limited by default                | Strong when properly configured
+Initial setup complexity            | Low                               | Medium
+
+
+
+
+resource "aws_instance" "projectA" {
+  ami = lookup(var.ami, terraform.workspace)
+  instance_type = var.instance_type
+  tags = {
+    Name = terraform.workspace
+  }
+}
+
+
+$ terraform workspace select ProjectA  (to select workspace ProjectA)
+
+terraform command to list all the workspaces
+terraform workspace list
+
+how can we check current workspace
+terraform workspace show
+
+
+terraform workspace select us-payroll
+terraform apply -auto-approve
+
+terraform workspace select uk-payroll
+terraform apply -auto-approve
+
+terraform workspace select india-payroll
+terraform apply -auto-approve
+
+
+Terraform: The Complete Guide from Beginner to Expert
+
+
+
+how to open WSL in VSCode  3:38
+https://www.udemy.com/course/mastering-terraform-beginner-to-expert/learn/lecture/44863623#overview
+
+
+terraform init
+Initialize: Install the required Terraform providers
+
+terraform plan
+Plan: Preview the changes Terraform will make
+
+terraform apply
+Apply: Make the changes to your infrastructure
+
+
+Output values
+Output values allow you to access attributes from your Terraform configuration and consume their values with other automation tools or workflows.
+
+outputs.tf
+
+output "instance_hostname" {
+  description = "Private DNS name of the EC2 instance."
+  value       = aws_instance.app_server.private_dns
+}
+
+
+Modules
+Modules are reusable sets of configuration. Use modules to consistently manage complex infrastructure deployments that include multiple resources and data sources.
+
+
+Since Terraform automatically resolves dependencies within your configuration, you can organize your configuration blocks in any order you like.
+
+
+HCP Terraform (HashiCorp Cloud Platform Terraform), formerly called Terraform Cloud, is a managed cloud platform for running Terraform, storing state and managing infrastructure deployments collaboratively.
+
+
+
+
+
+
+
+
 
 
 

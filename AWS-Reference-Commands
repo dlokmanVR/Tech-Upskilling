@@ -1,0 +1,4 @@
+aws sts get-caller-identity
+aws configure get region
+
+aws s3api head-bucket --bucket s3-test-tf (test if s3 bucket exists)
