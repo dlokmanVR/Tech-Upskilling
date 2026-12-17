@@ -1,0 +1,9 @@
+{
+  "version": 4,
+  "terraform_version": "1.17.3",
+  "serial": 9,
+  "lineage": "9bcd85bf-4030-636c-2e97-3f23c60c0ec4",
+  "outputs": {},
+  "resources": [],
+  "check_results": null
+}
