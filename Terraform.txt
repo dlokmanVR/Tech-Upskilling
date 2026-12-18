@@ -14,16 +14,14 @@ Yes, if you want to permanently accept the changes made outside Terraform.
 
 Terraform
 
-Fundamentals  (Chatgpt recommended)
-https://www.udemy.com/course/terraform-for-the-absolute-beginners/?utm_source=chatgpt.com&couponCode=MT261214USG2
+Fundamentals  - Good for understanding - Shorter Courses
+https://www.udemy.com/course/terraform-for-the-absolute-beginners/ (Chatgpt recommended)  4.5 hrs
+https://www.udemy.com/course/terraform-fast-track  3 hrs
 
 
-Selective Videos
-
-
-Selective Videos
+Selective Videos - Decent
 https://www.udemy.com/course/mastering-terraform-beginner-to-expert   (Chatgpt recommended !!)
-https://www.udemy.com/course/terraform-fast-track (shorter - 3 hours)
+
 
 Not Good???
 https://www.udemy.com/course/terraform-on-aws-with-sre-iac-devops-real-world-demos
@@ -94,6 +92,16 @@ Google Cloud   hashicorp/google      google_compute_instance
 Kubernetes     hashicorp/kubernetes  kubernetes_deployment
 Random         hashicorp/random      random_string, random_password
 
+
+provider "aws" {
+  region = var.aws_region
+
+  default_tags {
+    tags = {
+      ManagedBy = "Terraform"   <=== To apply default Tag to all resources
+    }
+  }
+}
 
 Udemy Course - https://www.udemy.com/course/terraform-for-the-absolute-beginners
 
@@ -1968,6 +1976,364 @@ jobs:
 
       - name: Terraform Apply
         run: terraform apply -lock-timeout=5m tfplan
+
+
+
+A Terraform module provides two main benefits:
+1. Resource creation — Calling a module brings its resource definitions into your Terraform configuration, and terraform apply creates those resources.
+2. Code reusability — You can call the same module multiple times with different input values, within the same project or across different projects.
+
+Output
+
+Ec2.tf
+
+variable "ec2name" {
+    type = string
+}
+
+resource "aws_instance" "ec2" {
+    ami = "ami-032598fcc7e9d1c7a"
+    instance_type = "t2.micro"
+    tags = {
+        Name = var.ec2name
+    }
+}
+
+output "instance_id" {    <==== outputs value
+    value = aws_instance.ec2.id
+}
+
+
+
+main.tf
+declares module and gets the output value from module
+
+provider "aws" {
+    region = "eu-west-2"
+}
+
+module "ec2module" {
+    source = "./ec2"
+    ec2name = "Name From Module"
+}
+
+output "module_output" {
+    value = module.ec2module.instance_id  <===
+}
+
+
+count is not a provider property? is it terraform property? because i dont see it in aws_instance documentation
+
+Yes, exactly. count is a Terraform language feature, not an AWS provider argument.
+
+Terraform calls it a meta-argument. It is handled by Terraform Core, independently of the provider. That is why you don't see it in the aws_instance documentation.
+HashiCorp Developer
+
+1. Terraform vs. provider arguments
+resource "aws_instance" "ec2" {
+  ami           = "ami-032598fcc7e9d1c7a"  # AWS provider
+  instance_type = "t2.micro"              # AWS provider
+  count         = 3                       # Terraform Core
+}
+
+2. Common Terraform meta-arguments
+Meta-argument	Purpose
+count	        Creates multiple instances using a number.
+for_each	Creates multiple instances using a map or set.
+depends_on	Defines explicit dependencies.
+provider	Selects a provider configuration.
+lifecycle	Controls resource lifecycle behavior.
+
+
+
+resource "aws_instance" "db" {
+    ami = "ami-032598fcc7e9d1c7a"
+    instance_type = "t2.micro"
+    count = length(var.server_names)
+    tags = {
+        Name = var.server_names[count.index]
+    }
+}
+
+output "PrivateIP" {
+    value = aws_instance.db.*.private_ip
+}
+
+
+
+Prod Vs Test Environment Variables
+https://www.udemy.com/course/terraform-fast-track/learn/lecture/21027526#overview
+
+testfolder
+  main.tf
+    variable "no_of_servers" {
+       type = number
+    }
+
+    resource "aws_instance" "ec2" {
+      ami = "ami-032598fcc7e9d1c7a"
+      instance_type = "t2.micro"
+      count = var.number_of_servers
+    }
+  test.tfvars
+    number_of_servers = 2
+  prod.tfvars
+    number_of_servers = 2
+
+from testfolder
+terraform plan -var-file=test.tfvars
+terraform plan -var-file=prod.tfvars
+
+terraform apply -var-file=test.tfvars
+terraform apply -var-file=prod.tfvars
+
+Issue: State file is shared. Not good. See below for environments
+
+Execute terraform apply from within each environment folder
+
+terraform-project/
+│
+├── modules/
+│   └── ec2/
+│       ├── main.tf
+│       ├── variables.tf
+│       └── outputs.tf
+│
+└── environments/
+    ├── dev/
+    │   ├── main.tf
+    │   ├── variables.tf
+    │   ├── outputs.tf
+    │   ├── provider.tf
+    │   ├── backend.tf
+    │   ├── terraform.tfvars
+    │   └── terraform.tfstate
+    │
+    ├── test/
+    │   ├── main.tf
+    │   ├── variables.tf
+    │   ├── outputs.tf
+    │   ├── provider.tf
+    │   ├── backend.tf
+    │   ├── terraform.tfvars
+    │   └── terraform.tfstate
+    │
+    └── prod/
+        ├── main.tf
+        ├── variables.tf
+        ├── outputs.tf
+        ├── provider.tf
+        ├── backend.tf
+        ├── terraform.tfvars
+        └── terraform.tfstate
+
+
+
+data - query aws
+
+data "aws_instance" "foo" {
+  instance_id = "i-instanceid"
+
+  filter {
+    name   = "image-id"
+    values = ["ami-xxxxxxxx"]
+  }
+
+  filter {
+    name   = "tag:Name"
+    values = ["instance-name-tag"]
+  }
+}
+
+https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/instance
+
+
+data "aws_instance" "dbsearch" {
+  filter {
+    name   = "tag:Name"
+    values = ["DB Server"]
+  }
+}
+
+This Terraform data source searches for an existing AWS EC2 instance whose Name tag is "DB Server".
+
+
+
+▪ When defining a variable, we can set the type, provide a description,
+  give a default value, set sensitive to a boolean value, and provide
+  validation rules.
+
+▪ When we run terraform plan or apply and don’t provide
+  command-line arguments for the variables, it will ask us to provide the
+  values for each of the variables.
+
+If we don't set a default value for a variable or provide its value through command-line arguments, .tfvars files, or environment
+variables, Terraform will prompt us to enter the variable value when executing terraform plan or terraform apply.
+
+terraform apply -var="instance_count=5"
+
+how we can provide values for variables
+
+Lower to Higher Precendence
+Default values for variables          <== Lower Precedence
+Environment variables
+terraform.tfvars file
+terraform.tfvars.json
+*.auto.tfvars or *.auto.tfvars.json
+Command line -var and --var-file       <== Higher Precedence
+
+
+
+variable "ec2_instance_type" {
+  type        = string
+  default     = "t2.micro"
+  description = "The type of the managed EC2 instances."
+
+  validation {
+    condition     = var.ec2_instance_type == "t2.micro" || var.ec2_instance_type == "t3.micro"
+    error_message = "Only supports t2.micro and t3.micro"
+  }
+}
+
+
+# 1) Using Object variable
+
+variable "ec2_volume_config" {
+  type = object({
+    size = number
+    type = string
+  })
+
+  description = "The size and type of the root block volume for EC2 instances."
+
+  default = {
+    size = 10
+    type = "gp3"
+  }
+}
+
+
+resource "aws_instance" "compute" {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = var.ec2_instance_type
+
+  root_block_device {
+    delete_on_termination = true
+    volume_size           = var.ec2_volume_config.size
+    volume_type           = var.ec2_volume_config.type
+  }
+}
+
+
+
+# 2) Using separate variables
+
+variable "ec2_volume_size" {
+  type    = number
+  default = 10
+}
+
+variable "ec2_volume_type" {
+  type    = string
+  default = "gp3"
+}
+
+resource "aws_instance" "compute" {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = var.ec2_instance_type
+
+  root_block_device {
+    delete_on_termination = true
+    volume_size           = var.ec2_volume_size
+    volume_type           = var.ec2_volume_type
+  }
+}
+
+
+
+Location                          | Protected by sensitive = true?
+----------------------------------|--------------------------------
+terraform plan output             | Yes
+terraform apply output            | Yes
+terraform output (all outputs)    | Yes
+terraform output db_password      | No
+terraform output -json            | No
+Terraform state file              | No
+Saved Terraform plan file         | No
+Debug logs                        | Not guaranteed
+Hardcoded values in .tf files     | No
+Values stored in .tfvars files    | No
+
+
+so we can use sensitive with both input variables and output?
+
+Input variable — variables.tf
+
+variable "db_password" {
+  type      = string
+  sensitive = true
+}
+
+
+Output value — outputs.tf
+
+output "db_password" {
+  value     = var.db_password
+  sensitive = true
+}
+
+
+locals {
+  doubles_map = { for key, value in var.numbers_map : key => value * 2 }
+}
+
+Execution
+key	value	value * 2	Result
+a	1	2	a = 2
+b	2	4	b = 4
+c	3	6	c = 6
+
+Result — local.doubles_map
+{
+  a = 2
+  b = 4
+  c = 6
+}
+
+validation block
+
+provide example of validation in terraform
+
+
+1. Validate allowed values
+
+variable "ec2_instance_type" {
+  type    = string
+  default = "t3.micro"
+
+  validation {
+    condition     = contains(["t2.micro", "t3.micro"], var.ec2_instance_type)
+    error_message = "Only t2.micro and t3.micro are supported."
+  }
+}
+
+
+Basic Lambda Function
+https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_function
+
+
+ENTERPRISE USE CASES FOR TERRAFORM CLI WORKSPACES
+================================================
+
+Use Case                                      | Suitability
+----------------------------------------------|----------------
+Temporary feature-branch environments         | Excellent
+Developer sandboxes                           | Excellent
+Proof-of-concept deployments                  | Excellent
+Temporary integration testing                 | Excellent
+Identical deployments for multiple customers  | Good
+Dev, Test and Prod with separate AWS accounts | Not recommended
+Environments with different security policies | Not recommended
 
 
 
