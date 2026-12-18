@@ -1,3 +1,17 @@
+how can you check drift in terraform for your resources (state file not matching aws resources)
+terraform plan -refresh-only  <================================
+
+This command compares your Terraform state with your actual AWS infrastructure and reports changes made outside Terraform.
+It does not modify your state or AWS resources.
+https://developer.hashicorp.com/terraform/tutorials/state/resource-drift#run-a-refresh-only-plan
+
+
+so when you use below command to correct drift and update state file, do you also have to update the configuration file also?
+terraform plan -refresh-only
+Yes, if you want to permanently accept the changes made outside Terraform.
+
+============================================================================================
+
 Terraform
 
 Fundamentals  (Chatgpt recommended)
@@ -45,6 +59,16 @@ https://registry.terraform.io/modules/terraform-aws-modules/security-group/aws/l
 
 Terraform Functions
 https://developer.hashicorp.com/terraform/language/functions
+
+
+TerraForm State
+https://developer.hashicorp.com/terraform/tutorials/cli/state-cli
+
+Terraform CI/CD
+https://developer.hashicorp.com/terraform/tutorials/automation
+
+Deploy serverless applications with AWS Lambda and API Gateway
+https://developer.hashicorp.com/terraform/tutorials/aws/lambda-api-gateway
 
 
 ==================================================================================================================
@@ -292,6 +316,14 @@ resource "aws_instance" "webserver" {
 }
 
 
+Command                         | Refresh State | Save State | Modify AWS
+                                | in Memory     | Changes    | Resources
+--------------------------------|---------------|------------|-------------
+terraform plan                  | Yes           | No         | No
+terraform apply                 | Yes           | Yes        | If necessary
+terraform plan -refresh-only    | Yes           | No         | No
+terraform apply -refresh-only   | Yes           | Yes        | No
+
 do we have to use terraform init on each directory of *.tf files?
 Yes, you must run terraform init for each independent Terraform working directory, but not for each individual .tf file.
 
@@ -303,7 +335,10 @@ terraform validate  => Validates the syntax
 terraform plan => Plan: Preview the changes Terraform will make
 terraform apply => Apply: Make the changes to your infrastructure
 
+state  (https://developer.hashicorp.com/terraform/tutorials/cli/state-cli#examine-the-state-file)
 terraform state list => List all resources tracked in state file .tfstate
+terraform show  => displays the contents of the current Terraform state or a previously saved execution plan in a human-readable format.
+
 
 terraform init <== will download plugin (eg "aws_instance") to be able to work with resources
 in tf file
@@ -1495,6 +1530,444 @@ Since Terraform automatically resolves dependencies within your configuration, y
 HCP Terraform (HashiCorp Cloud Platform Terraform), formerly called Terraform Cloud, is a managed cloud platform for running Terraform, storing state and managing infrastructure deployments collaboratively.
 
 
+
+what is terraform community edition? is this regular terraform installation?
+https://developer.hashicorp.com/terraform/tutorials/aws/lambda-api-gateway
+
+Yes. Terraform Community Edition is the regular, free Terraform installation that you have already installed on your Windows laptop.
+
+It is the standard Terraform CLI that you use in PowerShell:
+terraform init
+terraform plan
+terraform apply
+terraform destroy
+
+Terraform Community Edition = Regular Installation
+
+Feature              | Terraform Community Edition   | HCP Terraform              | Terraform Enterprise
+---------------------+-------------------------------+----------------------------+-----------------------
+Cost                 | Free                          | Free tier and paid plans   | Paid
+Execution            | Local or CI/CD pipeline       | Cloud-managed or local     | Self-hosted platform
+State storage        | Local, S3 or other backends   | Managed                    | Managed
+CI/CD                | Configure yourself            | Built-in workflows         | Built-in workflows
+Team collaboration   | Configure yourself            | Built-in                   | Built-in
+Governance           | Configure yourself            | Integrated                 | Integrated
+AWS deployment       | Yes                           | Yes                        | Yes
+
+
+locals is a Terraform block used to define local values that can be calculated, derived or reused within the same Terraform module.
+
+In your example:
+locals {
+  users_from_yaml = yamldecode(file("${path.module}/user-roles.yaml"))
+}
+
+
+data "archive_file" "lambda_hello_world" {
+  type = "zip"
+
+  source_dir  = "${path.module}/hello-world"
+  output_path = "${path.module}/hello-world.zip"
+}
+
+where is path.module coming from "path" and what does it resolve to?
+https://developer.hashicorp.com/terraform/tutorials/aws/lambda-api-gateway
+
+path is a built-in namespace provided by Terraform. You do not need to declare it in variables.tf, import it, or install a provider to access it.
+
+path.module returns the directory of the module in which the Terraform expression is defined.
+
+
+****Do not manually modify state files.****
+
+https://developer.hashicorp.com/terraform/tutorials/cli/state-cli#examine-the-state-file
+
+
+Terraform data sources let you dynamically fetch data from APIs or other Terraform state backends. Examples of data sources include machine image IDs from a cloud provider or Terraform outputs from other configurations.
+
+https://developer.hashicorp.com/terraform/tutorials/configuration-language/data-sources
+
+
+count
+https://developer.hashicorp.com/terraform/tutorials/configuration-language/count
+
+for-each
+https://developer.hashicorp.com/terraform/tutorials/configuration-language/for-each
+
+This will create the following Iam Users: mary, jack & jill
+variable "users" {
+  type    = set(string)
+  default = ["mary", "jack", "jill"]
+}
+
+resource "aws_iam_user" "users" {
+  for_each = var.users
+  name     = each.value
+}
+
+====
+
+locals {
+  name  = (var.name != "" ? var.name : random_id.id.hex)  <== Use a conditional expression
+  owner = var.team
+  common_tags = {
+    Owner = local.owner
+    Name  = local.name
+  }
+}
+
+
+Terraform terraform.lock.hcl file
+https://developer.hashicorp.com/terraform/tutorials/configuration-language/provider-versioning
+
+When you initialize a Terraform configuration for the first time with Terraform 1.1 or later, Terraform will generate a new .terraform.lock.hcl file in the current working directory. You should include the lock file in your version control repository to ensure that Terraform uses the same provider versions across your team and in ephemeral remote execution environments.
+
+Notice that instead of installing the latest version of the AWS provider that conforms with the configured version constraints, Terraform installed the version specified in the lock file.
+
+
+Protect sensitive input variables
+https://developer.hashicorp.com/terraform/tutorials/configuration-language/sensitive-variables
+
+variables.tf
+
+variable "db_username" {
+  description = "Database administrator username"
+  type        = string
+  sensitive   = true   <==== Terraform will then redact these values in the output of Terraform commands or log messages
+}
+
+variable "db_password" {
+  description = "Database administrator password"
+  type        = string
+  sensitive   = true   <==
+}
+
+***Redaction is only on Terraform side and not on AWS?
+Yes, correct. Setting sensitive = true only controls redaction on the Terraform side. It does not change how AWS handles, stores, or displays the value.
+
+
+How to set sensitive values but prevent from checking into source control
+
+secret.tfvars  <== setting sensitive values in xx.tfvars Exclude in .gitignore  => *.tfvars
+db_username = "admin"
+db_password = "insecurepassword"
+
+For this reason, GitHub's recommended .gitignore file for Terraform configuration is configured to ignore files matching the pattern *.tfvars.
+
+
+
+HCP Terraform and Terraform Enterprise manage and share sensitive values, and encrypt all variable values before storing them
+
+so Terraform Community doesn't?
+
+Worked for 7s
+
+Correct. Terraform Community Edition does not natively encrypt variable values or state files.
+
+
+locals
+https://developer.hashicorp.com/terraform/tutorials/configuration-language/locals
+
+
+Invalid Terraform Code - This is invalid Terraform code. Variable defaults cannot reference other variables. <=============
+
+variable "project_name" {
+  default = "restaurant"
+}
+
+variable "environment" {
+  default = "dev"
+}
+
+variable "name_prefix" {
+  default = "${var.project_name}-${var.environment}"
+}
+
+
+Need to use locals
+The main benefit of locals is that you can calculate values based on other variables without requiring the user to supply them.
+
+variable "project_name" {
+  default = "restaurant"
+}
+
+variable "environment" {
+  default = "dev"
+}
+
+locals {
+  name_prefix = "${var.project_name}-${var.environment}"
+}
+
+
+
+
+
+locals {
+  name_suffix = "${var.resource_tags["project"]}-${var.resource_tags["environment"]}"
+}
+
+
+ module "vpc" {
+   source  = "terraform-aws-modules/vpc/aws"
+   version = "2.66.0"
+
+   name = "vpc-${local.name_suffix}"
+   ## ...
+ }
+
+====
+
+Outputs
+
+https://developer.hashicorp.com/terraform/tutorials/configuration-language/outputs
+
+Output VPC and load balancer information
+You can add output declarations anywhere in your Terraform configuration files. However, we recommend defining them in a separate file called
+outputs.tf to make it easier for users to understand your configuration and review its expected outputs.
+
+
+outputs.tf
+
+output "lb_url" {
+  description = "URL of load balancer"
+  value       = "http://${module.elb_http.elb_dns_name}/"
+}
+
+output "web_server_count" {
+  description = "Number of web servers provisioned"
+  value       = length(module.ec2_instances.instance_ids)
+}
+
+
+Terraform stores output values in the configuration's state file.
+
+Query outputs
+After creating the outputs, use the terraform output command to query all of them.  <===
+
+$ terraform output
+
+
+Remove from state but dont destroy
+https://developer.hashicorp.com/terraform/tutorials/cli/state-cli#remove-a-resource-from-state
+
+
+Refresh state file - sync state file with aws infrastructure
+https://developer.hashicorp.com/terraform/tutorials/cli/state-cli#refresh-modified-infrastructure
+
+
+Command                         | Refresh State | Save State | Modify AWS
+                                | in Memory     | Changes    | Resources
+--------------------------------|---------------|------------|-------------
+terraform plan                  | Yes           | No         | No
+terraform apply                 | Yes           | Yes        | If necessary
+terraform plan -refresh-only    | Yes           | No         | No
+terraform apply -refresh-only   | Yes           | Yes        | No
+
+
+*************
+
+how can you check drift in terraform for your resources (state file not matching aws resources)
+
+terraform plan -refresh-only  <================================
+
+This command compares your Terraform state with your actual AWS infrastructure and reports changes made outside Terraform.
+
+It does not modify your state or AWS resources.
+
+https://developer.hashicorp.com/terraform/tutorials/state/resource-drift#run-a-refresh-only-plan
+
+
+so when you use below command to correct drift and update state file, do you also have to update the configuration file also?
+terraform plan -refresh-only
+Yes, if you want to permanently accept the changes made outside Terraform.
+
+
+
+1. Terraform within the application repository
+
+
+restaurant-ai-agent/
+├── .github/
+│   └── workflows/
+│       ├── application.yml
+│       └── terraform.yml  <=======
+├── src/
+│   ├── agent.py
+│   └── tools.py
+├── terraform/       <==========
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── outputs.tf
+│   ├── providers.tf
+│   ├── backend.tf
+│   └── environments/
+│       ├── dev.tfvars
+│       ├── qa.tfvars
+│       └── prod.tfvars
+└── README.md
+
+
+2. Separate Terraform repository
+
+company-infrastructure/
+├── .github/
+│   └── workflows/
+│       └── terraform.yml
+├── modules/
+├── environments/
+│   ├── dev/
+│   ├── qa/
+│   └── prod/
+└── README.md
+
+restaurant-ai-agent/
+├── .github/
+│   └── workflows/
+│       └── application.yml
+├── src/
+└── README.md
+
+
+
+Sample terraform.yml
+
+.github/workflows/terraform.yml
+
+name: Terraform CI/CD
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/terraform.yml'
+
+  push:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/terraform.yml'
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  TF_VERSION: ${{ vars.TF_VERSION }}
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+defaults:
+  run:
+    working-directory: terraform
+
+concurrency:
+  group: terraform-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+
+  # ==========================================
+  # Terraform Plan
+  # Runs on trusted PRs and pushes to main
+  # ==========================================
+
+  plan:
+    name: Terraform Plan
+    runs-on: ubuntu-latest
+
+    if: >
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Authenticate to AWS using OIDC
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        run: terraform init -lockfile=readonly
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        run: terraform plan -no-color -lock-timeout=5m -out=tfplan
+
+      - name: Upload Terraform Plan
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan
+          path: terraform/tfplan
+          retention-days: 1
+
+  # ==========================================
+  # Terraform Apply
+  # Runs only after merging into main
+  # ==========================================
+
+  apply:
+    name: Terraform Apply
+    runs-on: ubuntu-latest
+    needs: plan
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    environment: production
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Authenticate to AWS using OIDC
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Init
+        run: terraform init -lockfile=readonly
+
+      - name: Download Terraform Plan
+        uses: actions/download-artifact@v4
+        with:
+          name: terraform-plan
+          path: terraform
+
+      - name: Terraform Apply
+        run: terraform apply -lock-timeout=5m tfplan
 
 
 
