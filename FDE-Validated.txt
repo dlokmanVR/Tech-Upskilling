@@ -93,10 +93,82 @@ AWS SimuLearn: Observability and Cost Attribution for Multi-Agent Systems
 Duration: 1h +100 points
 
 
+========================================================
+
+AWS Agentic AI Demonstrated
+you work in a live, AWS-provisioned environment to complete a system migration to Amazon Bedrock AgentCore
+
+130 minutes to complete all challenges
+
+Demonstrate proficiency in
+  Amazon Bedrock AgentCore
+  Amazon Bedrock Guardrails
+  Amazon Cognito
+  AWS Lambda
+  Amazon OpenSearch Service
+
+Objectives
+  Configure OAuth 2.0 authentication
+  Troubleshoot AgentCore Gateway tool routing
+  Deploy the knowledge base and knowledge base specialist agent runtime
+  Configure AgentCore Memory for conversation persistence
+  Configure content safety by using Amazon Bedrock Guardrails
+  Secure agent runtimes by using VPC networking
+
+AWS Services
+  Amazon Bedrock
+  Amazon Cognito
+  Amazon DynamoDB
+  AWS Lambda
+  Amazon Simple Storage Service (Amazon S3)
+
+To prepare for this assessment, we recommend practicing with
+AWS SimuLearn: Generative AI Practitioner => for foundational skills   (10hrs)
+AWS SimuLearn: Generative AI Architect    => for more training relevant to this assessment. (23 hrs)
+
+
+Optional Training - Orchestrate Pathway
+ Courses - 6 hours
+ SimuLearn - 11 hours
+ Meeting Simulator 2 hours
 
 
 
 
+
+Activity type:SimuLearn
+
+AWS SimuLearn: Measuring Agent Accuracy with AgentCore Evaluations
+   Course AWS Partner: Amazon Bedrock AgentCore Evaluations - 45 min
+   Course AWS Partner: Amazon Bedrock AgentCore Observability -  1 hour - Useful overlap
+
+AWS SimuLearn: Governing Agent Actions with Cedar Policies
+   Course AWS Partner: Amazon Bedrock AgentCore Policy - 35m
+   Course Build with AgentCore Policy - 1h 20m
+
+
+AWS SimuLearn: Observability and Cost Attribution for Multi-Agent Systems
+   Course AWS Partner: Amazon Bedrock AgentCore Observability -  1 hour  -- Done
+   Course AWS Partner: Amazon Bedrock AgentCore Evaluations - 45 min - 	Useful overlap
+
+
+??
+AWS Partner: Security of AI Agents on AWS - 1h
+AWS Partner: Developing Responsible AI Agents on AWS - 1h
+
+
+==============================================
+
+Orchestrate Pathway
+
+Required
+AWS SimuLearn: Multi-Agent Prior Authorization System  Duration: 1h    +50 points
+   AWS Partner: Agentic AI protocols MCP, A2A, and AG-UI Explained -  1 hour : https://skillbuilder.aws/learn/6SK84M9SJK/aws-partner-agentic-ai-protocols-mcp-a2a-and-ag-ui-explained/2WTARJV3TF
+
+AWS SimuLearn: Fine-Tuning an LLM on Amazon SageMaker  Duration: 1h    +50 points
+
+Elective
+AWS SimuLearn: Securing Multi-Agent Workflows with On-Behalf-Of Token Exchange  Duration: 1h    +50 points
 
 
 
